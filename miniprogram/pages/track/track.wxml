@@ -1,0 +1,14 @@
+<view class="page">
+  <view class="bar">
+    <view class="seg {{hours===6?'act':''}}" bindtap="range" data-h="6">6小时</view>
+    <view class="seg {{hours===24?'act':''}}" bindtap="range" data-h="24">24小时</view>
+    <view class="seg {{hours===72?'act':''}}" bindtap="range" data-h="72">3天</view>
+  </view>
+
+  <view class="mapwrap">
+    <map class="map" latitude="{{center.latitude}}" longitude="{{center.longitude}}" scale="{{scale}}"
+      markers="{{markers}}" polyline="{{polyline}}" show-location></map>
+  </view>
+
+  <view class="info">共 {{count}} 个定位点</view>
+</view>

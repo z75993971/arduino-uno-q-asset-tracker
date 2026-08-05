@@ -1,0 +1,59 @@
+{
+  "provider": "amap",
+  "amap_api_key": "",
+  "beacondb_api_key": "",
+  "google_api_key": "",
+  "port": 8080,
+  "device": {
+    "id": "UNOQ-DEMO-001",
+    "name": "演示资产-001",
+    "type": "parcel"
+  },
+  "report": {
+    "interval_sec": 5,
+    "locate_every_n": 1
+  },
+  "motion": {
+    "moving_var_threshold": 0.02,
+    "shock_threshold_g": 1.5,
+    "tilt_threshold_deg": 35
+  },
+  "thresholds": {
+    "temp_min": 2,
+    "temp_max": 8,
+    "humidity_max": 85
+  },
+  "battery": {
+    "initial_pct": 100,
+    "min_voltage": 3.3,
+    "max_voltage": 4.2,
+    "idle_drain_pct_per_hour": 0.5,
+    "moving_drain_pct_per_hour": 2.0,
+    "charge_pct_per_hour": 10.0,
+    "charging": false
+  },
+  "remote_config": {
+    "enabled": true,
+    "poll_interval_sec": 60,
+    "endpoint": "http://api:8000/api/devices/UNOQ-DEMO-001/config"
+  },
+  "offline_queue": {
+    "enabled": true,
+    "max_items": 5000,
+    "flush_batch_size": 20
+  },
+  "simulate": {
+    "location": true
+  },
+  "cloud": {
+    "mqtt": {
+      "enabled": false,
+      "broker": "",
+      "username": "",
+      "password": "",
+      "topic_prefix": "assets"
+    },
+    "http_endpoint": "http://api:8000/api/ingest",
+    "api_token": "demo-token-123"
+  }
+}

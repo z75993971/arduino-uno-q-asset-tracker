@@ -1,0 +1,10 @@
+.page { padding: 20rpx; }
+.state { font-size: 40rpx; font-weight: 700; margin-bottom: 20rpx; }
+.state-compliant { color: #34d399; }
+.state-non_compliant { color: #f87171; }
+.state-no_data { color: #94a3b8; }
+.label { color: #94a3b8; }
+.metrics { display: flex; justify-content: space-around; padding: 24rpx 0; }
+.metrics view { display: flex; flex-direction: column; text-align: center; gap: 8rpx; font-size: 30rpx; }
+button { margin-top: 24rpx; background: #2563eb; color: #fff; }
+.empty { text-align: center; color: #64748b; padding: 60rpx 0; }

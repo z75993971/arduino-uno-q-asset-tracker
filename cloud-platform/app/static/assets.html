@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>资产台账管理 · 资产管理原型</title>
+<style>
+  :root{
+    --bg:#f4f6fb; --card:#fff; --ink:#1f2733; --sub:#6b7686; --line:#e6eaf2;
+    --accent:#2f6df6; --ok:#18794e; --gray:#8a94a6; --x:#e5484d; --warn:#b4540a;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--ink);padding:24px;line-height:1.5}
+  h1{font-size:20px;font-weight:700}
+  .sub{color:var(--sub);font-size:13px;margin:4px 0 16px}
+  .bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+  .btn{border:0;border-radius:9px;padding:8px 16px;font-size:13px;font-weight:600;cursor:pointer;color:#fff;background:var(--accent)}
+  .btn:hover{opacity:.9}
+  .btn.ghost{background:#eef2fa;color:var(--ink)}
+  .btn.stop{background:var(--x)}
+  .btn:disabled{opacity:.45;cursor:not-allowed}
+  input,select,textarea{border:1px solid var(--line);border-radius:9px;padding:8px 12px;font-size:13px;background:#fff;color:var(--ink);width:100%}
+  label{display:block;font-size:12px;color:var(--sub);font-weight:600;margin:10px 0 4px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;box-shadow:0 1px 3px rgba(16,24,40,.04)}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line)}
+  th{color:var(--sub);font-weight:600;font-size:12px}
+  tr:hover td{background:#fafbfe}
+  .pill{font-size:11px;padding:2px 9px;border-radius:99px;font-weight:600}
+  .pill.online{background:rgba(24,121,78,.12);color:var(--ok)}
+  .pill.offline{background:rgba(138,148,166,.16);color:var(--gray)}
+  .pill.alarm{background:rgba(229,72,77,.14);color:var(--x)}
+  .pill.wifi{background:rgba(47,109,246,.12);color:var(--accent)}
+  .pill.dr{background:rgba(180,84,10,.14);color:var(--warn)}
+  .row-actions{display:flex;gap:6px;flex-wrap:wrap}
+  .row-actions button{border:1px solid var(--line);background:#fff;border-radius:7px;padding:4px 10px;font-size:12px;cursor:pointer;color:var(--sub);font-weight:600}
+  .row-actions button:hover{border-color:var(--accent);color:var(--accent)}
+  .row-actions .danger:hover{color:var(--x);border-color:var(--x)}
+  .stat{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+  .stat .box{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 16px;min-width:90px}
+  .stat .n{font-size:24px;font-weight:700}
+  .stat .l{font-size:12px;color:var(--sub)}
+  .modal{position:fixed;inset:0;background:rgba(16,24,40,.4);display:none;align-items:center;justify-content:center;z-index:50}
+  .modal.show{display:flex}
+  .modal .panel{background:#fff;border-radius:14px;padding:22px;width:min(440px,92vw);max-height:90vh;overflow:auto}
+  .modal h3{font-size:16px;margin-bottom:6px}
+  .msg{font-size:13px;margin:8px 0}
+  .msg.err{color:var(--x)}
+  .msg.ok{color:var(--ok)}
+  .login{max-width:360px;margin:60px auto}
+  a{color:var(--accent);text-decoration:none}
+  .muted{color:var(--sub);font-size:12px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+  .maint-list{display:flex;flex-direction:column;gap:8px;max-height:230px;overflow:auto;margin-bottom:4px}
+  .maint-item{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#fcfdff}
+  .maint-item .rh{display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .maint-item .t{font-weight:600;font-size:13px}
+  .maint-item .meta{font-size:12px;color:var(--sub);margin-top:3px;line-height:1.5}
+  .maint-type{font-size:11px;padding:2px 8px;border-radius:99px;background:rgba(47,109,246,.12);color:var(--accent);font-weight:600;white-space:nowrap}
+  .due-soon{color:var(--warn);font-weight:700}
+</style>
+</head>
+<body>
+
+<div id="app" style="display:none">
+  <div class="bar">
+    <div>
+      <h1>资产台账管理</h1>
+      <div class="sub">资产管理原型 · 多租户隔离 · 状态：<span id="who">—</span> · <a href="/dashboard">前往设备仪表盘</a> · <a href="/reports">报表中心</a></div>
+    </div>
+    <button class="btn" id="btnAdd" style="margin-left:auto">＋ 新增资产</button>
+    <button class="btn ghost" id="btnRefresh">刷新</button>
+    <button class="btn ghost" id="btnLogout">退出</button>
+  </div>
+  <div class="stat" id="stats"></div>
+  <div class="card">
+    <table>
+      <thead><tr><th>名称</th><th>类型</th><th>所属</th><th>状态</th><th>定位来源</th><th>最后上报</th><th>绑定设备</th><th>操作</th></tr></thead>
+      <tbody id="tbody"><tr><td colspan="8" class="muted">加载中…</td></tr></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- 登录 -->
+<div id="login" class="login card">
+  <h1>登录</h1>
+  <div class="sub">使用租户账号登录以管理资产台账</div>
+  <label>用户名</label><input id="lu" placeholder="admin">
+  <label>密码</label><input id="lp" type="password" placeholder="密码">
+  <div class="msg err" id="lerr" style="display:none"></div>
+  <button class="btn" id="btnLogin" style="margin-top:14px;width:100%">登录</button>
+  <div class="muted" style="margin-top:10px">默认演示账号 admin / 初始密码（见部署文档 ADMIN_INITIAL_PASSWORD）。令牌仅保存在本浏览器会话。</div>
+</div>
+
+<!-- 新增/编辑 弹窗 -->
+<div class="modal" id="formModal">
+  <div class="panel">
+    <h3 id="formTitle">新增资产</h3>
+    <div class="sub" id="formSub">填写资产业务信息</div>
+    <label>资产名称 *</label><input id="f_name" placeholder="如 冷链车-A01">
+    <label>资产类型</label>
+    <select id="f_type"><option value="vehicle">车载</option><option value="portable">便携</option><option value="fixed">固定</option></select>
+    <label>所属（部门/人）</label><input id="f_owner" placeholder="如 华东仓储部">
+    <label>位置 · 纬度</label><input id="f_lat" placeholder="可选，如 31.2304">
+    <label>位置 · 经度</label><input id="f_lng" placeholder="可选，如 121.4737">
+    <div class="grid2">
+      <div><label>地址</label><input id="f_addr" placeholder="可选"></div>
+      <div><label>楼栋层</label><input id="f_floor" placeholder="可选，如 3F"></div>
+    </div>
+    <label>备注（meta）</label><textarea id="f_meta" rows="2" placeholder="可选"></textarea>
+    <div class="msg err" id="formErr" style="display:none"></div>
+    <div class="bar" style="margin:14px 0 0">
+      <button class="btn" id="btnSave" style="margin-left:auto">保存</button>
+      <button class="btn ghost" id="btnCancel">取消</button>
+    </div>
+  </div>
+</div>
+
+<!-- 绑定设备 弹窗 -->
+<div class="modal" id="bindModal">
+  <div class="panel">
+    <h3>绑定物理设备</h3>
+    <div class="sub" id="bindSub">将该资产关联到本租户的一个追踪设备</div>
+    <label>设备 ID</label><input id="b_dev" placeholder="如 UNOQ-11A015B9">
+    <div class="msg err" id="bindErr" style="display:none"></div>
+    <div class="bar" style="margin:14px 0 0">
+      <button class="btn" id="btnBind" style="margin-left:auto">绑定</button>
+      <button class="btn ghost" id="btnBindCancel">取消</button>
+    </div>
+  </div>
+</div>
+
+<!-- 维保记录 弹窗 -->
+<div class="modal" id="maintModal">
+  <div class="panel">
+    <h3 id="maintTitle">维保记录</h3>
+    <div class="sub" id="maintSub">资产全生命周期：保养 / 维修 / 年检 / 保险 / 证照</div>
+    <div id="maintList" class="maint-list"></div>
+    <hr style="border:0;border-top:1px solid var(--line);margin:14px 0">
+    <label>记录类型</label>
+    <select id="m_type">
+      <option value="maintenance">保养</option>
+      <option value="repair">维修</option>
+      <option value="inspection">年检</option>
+      <option value="insurance">保险</option>
+      <option value="cert">证照</option>
+    </select>
+    <label>项目标题 *</label><input id="m_title" placeholder="如 发动机保养 / 交强险续保">
+    <div class="grid2">
+      <div><label>完成日期</label><input id="m_done" type="date"></div>
+      <div><label>下次到期</label><input id="m_next" type="date"></div>
+    </div>
+    <div class="grid2">
+      <div><label>费用(元)</label><input id="m_cost" type="number" min="0" step="0.01" placeholder="可选"></div>
+      <div><label>&nbsp;</label><span class="muted" style="align-self:center">保存后回到列表，可继续追加</span></div>
+    </div>
+    <label>备注</label><textarea id="m_note" rows="2" placeholder="可选，如 更换机油机滤、服务商工单号"></textarea>
+    <div class="msg err" id="maintErr" style="display:none"></div>
+    <div class="bar" style="margin:14px 0 0">
+      <button class="btn" id="btnMaintSave" style="margin-left:auto">保存记录</button>
+      <button class="btn ghost" id="btnMaintCancel">关闭</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const API = location.pathname.startsWith('/asset') ? '/asset' : '';  // 同源；经 Caddy /asset 前缀访问时自动加前缀
+let TOKEN = sessionStorage.getItem('asset_token') || '';
+let EDIT_ID = null;     // 编辑中的资产 ID
+let BIND_ID = null;     // 绑定中的资产 ID
+
+function authHeaders(extra={}){
+  return Object.assign({'Content-Type':'application/json'}, TOKEN ? {Authorization:'Bearer '+TOKEN} : {}, extra);
+}
+function fmtTs(ts){
+  if(!ts) return '—';
+  return new Date(ts).toLocaleString('zh-CN',{hour12:false});
+}
+function statusPill(s){
+  const map = {online:['online','在线'], offline:['offline','离线'], alarm:['alarm','告警']};
+  const [cls,txt] = map[s] || ['offline', s];
+  return `<span class="pill ${cls}">${txt}</span>`;
+}
+// 定位来源标记：dead-reckoning/dr = 惯导推算（橙色）；其余（高德/WiFi/网络）= 网络定位（蓝色）。
+function sourcePill(s){
+  if(!s) return '<span class="muted">—</span>';
+  if(/dead-reckoning|dr/i.test(s)) return '<span class="pill dr">惯导推算</span>';
+  return '<span class="pill wifi">网络定位</span>';
+}
+const TYPE_TXT = {vehicle:'车载', portable:'便携', fixed:'固定'};
+
+async function api(path, opts={}){
+  const r = await fetch(API+path, Object.assign({headers:authHeaders()}, opts));
+  if(r.status === 401){ logout(); throw new Error('登录已失效，请重新登录'); }
+  const data = await r.json().catch(()=>({detail:r.statusText}));
+  if(!r.ok) throw new Error(data.detail || ('HTTP '+r.status));
+  return data;
+}
+
+async function loadAssets(){
+  try{
+    const d = await api('/api/assets');
+    const items = d.items || [];
+    const st = d.stats || {};
+    $('stats').innerHTML = `
+      <div class="box"><div class="n">${st.total??items.length}</div><div class="l">总数</div></div>
+      <div class="box"><div class="n" style="color:var(--ok)">${st.online??0}</div><div class="l">在线</div></div>
+      <div class="box"><div class="n" style="color:var(--gray)">${st.offline??0}</div><div class="l">离线</div></div>
+      <div class="box"><div class="n" style="color:var(--x)">${st.alarm??0}</div><div class="l">告警</div></div>`;
+    if(!items.length){
+      $('tbody').innerHTML = '<tr><td colspan="8" class="muted">暂无资产，点击「新增资产」登记。</td></tr>';
+      return;
+    }
+    $('tbody').innerHTML = items.map(a=>`
+      <tr>
+        <td><b>${escapeHtml(a.name)}</b><div class="muted">${a.id}</div></td>
+        <td>${TYPE_TXT[a.asset_type]||a.asset_type}</td>
+        <td>${escapeHtml(a.owner||'—')}</td>
+        <td>${statusPill(a.status)}</td>
+        <td>${sourcePill(a.location && a.location.source)}</td>
+        <td>${fmtTs(a.last_seen)}</td>
+        <td>${a.device_id?escapeHtml(a.device_id):'<span class="muted">未绑定</span>'}</td>
+        <td><div class="row-actions">
+          <button onclick="openEdit('${a.id}')">编辑</button>
+          <button onclick="openBind('${a.id}')">绑定设备</button>
+          <button onclick="openMaint('${a.id}')">维保</button>
+          <button class="danger" onclick="delAsset('${a.id}')">删除</button>
+        </div></td>
+      </tr>`).join('');
+  }catch(e){
+    if(e.message.includes('登录')) return;
+    $('tbody').innerHTML = `<tr><td colspan="8" class="msg err">加载失败：${escapeHtml(e.message)}</td></tr>`;
+  }
+}
+
+function escapeHtml(s){ return String(s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+// ---- 登录 / 退出 ----
+function showLogin(){ $('login').style.display='block'; $('app').style.display='none'; }
+function showApp(){ $('login').style.display='none'; $('app').style.display='block'; }
+function logout(){ TOKEN=''; sessionStorage.removeItem('asset_token'); showLogin(); }
+async function doLogin(){
+  $('lerr').style.display='none';
+  const username=$('lu').value.trim(), password=$('lp').value;
+  if(!username||!password){ $('lerr').style.display='block'; $('lerr').textContent='请输入用户名和密码'; return; }
+  try{
+    const r = await fetch(API+'/api/auth/login', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username,password})});
+    const d = await r.json();
+    if(!r.ok) throw new Error(d.detail||'登录失败');
+    TOKEN = d.api_token; sessionStorage.setItem('asset_token', TOKEN);
+    $('who').textContent = (d.user&&d.user.username)||username;
+    showApp(); loadAssets();
+  }catch(e){ $('lerr').style.display='block'; $('lerr').textContent=e.message; }
+}
+$('btnLogin').onclick = doLogin;
+$('lp').addEventListener('keydown', e=>{ if(e.key==='Enter') doLogin(); });
+$('btnLogout').onclick = logout;
+$('btnRefresh').onclick = loadAssets;
+
+// ---- 新增 / 编辑 ----
+function openAdd(){ EDIT_ID=null; $('formTitle').textContent='新增资产'; $('formSub').textContent='登记一个资产（演示）';
+  $('f_name').value=''; $('f_type').value='vehicle'; $('f_owner').value='';
+  $('f_lat').value=''; $('f_lng').value=''; $('f_addr').value=''; $('f_floor').value=''; $('f_meta').value='';
+  $('formErr').style.display='none'; $('formModal').classList.add('show'); }
+async function openEdit(id){
+  EDIT_ID=id; $('formTitle').textContent='编辑资产'; $('formErr').style.display='none';
+  try{
+    const a = await api('/api/assets/'+id);
+    $('f_name').value=a.name; $('f_type').value=a.asset_type; $('f_owner').value=a.owner||'';
+    const loc=a.location||{}; $('f_lat').value=loc.lat??''; $('f_lng').value=loc.lng??''; $('f_addr').value=loc.addr||''; $('f_floor').value=loc.floor||'';
+    $('f_meta').value=(a.meta&&a.meta.note)?a.meta.note:'';
+    $('formModal').classList.add('show');
+  }catch(e){ alert('读取资产失败：'+e.message); }
+}
+async function saveForm(){
+  $('formErr').style.display='none';
+  const name=$('f_name').value.trim();
+  if(!name){ $('formErr').style.display='block'; $('formErr').textContent='资产名称必填'; return; }
+  const loc={};
+  const lat=parseFloat($('f_lat').value), lng=parseFloat($('f_lng').value);
+  if(!isNaN(lat)) loc.lat=lat; if(!isNaN(lng)) loc.lng=lng;
+  if($('f_addr').value.trim()) loc.addr=$('f_addr').value.trim();
+  if($('f_floor').value.trim()) loc.floor=$('f_floor').value.trim();
+  const meta={}; const note=$('f_meta').value.trim(); if(note) meta.note=note;
+  const body={ name, asset_type:$('f_type').value, owner:$('f_owner').value.trim(),
+    location:Object.keys(loc).length?loc:undefined, meta:Object.keys(meta).length?meta:undefined };
+  try{
+    if(EDIT_ID) await api('/api/assets/'+EDIT_ID, {method:'PUT',body:JSON.stringify(body)});
+    else await api('/api/assets', {method:'POST',body:JSON.stringify(body)});
+    $('formModal').classList.remove('show'); loadAssets();
+  }catch(e){ $('formErr').style.display='block'; $('formErr').textContent=e.message; }
+}
+$('btnAdd').onclick=openAdd; $('btnSave').onclick=saveForm; $('btnCancel').onclick=()=>$('formModal').classList.remove('show');
+
+async function delAsset(id){
+  if(!confirm('确定删除资产 '+id+' 吗？此操作不可恢复。')) return;
+  try{ await api('/api/assets/'+id, {method:'DELETE'}); loadAssets(); }
+  catch(e){ alert('删除失败：'+e.message); }
+}
+
+// ---- 绑定设备 ----
+function openBind(id){ BIND_ID=id; $('bindSub').textContent='资产 '+id+' → 关联追踪设备'; $('b_dev').value=''; $('bindErr').style.display='none'; $('bindModal').classList.add('show'); }
+async function doBind(){
+  $('bindErr').style.display='none';
+  const device_id=$('b_dev').value.trim();
+  if(!device_id){ $('bindErr').style.display='block'; $('bindErr').textContent='请输入设备 ID'; return; }
+  try{
+    await api('/api/assets/'+BIND_ID+'/bind-device', {method:'POST',body:JSON.stringify({device_id})});
+    $('bindModal').classList.remove('show'); loadAssets();
+  }catch(e){ $('bindErr').style.display='block'; $('bindErr').textContent=e.message; }
+}
+$('btnBind').onclick=doBind; $('btnBindCancel').onclick=()=>$('bindModal').classList.remove('show');
+
+// ---- 维保记录（全生命周期：保养/维修/年检/保险/证照）----
+let MAINT_ID = null;       // 编辑中的维保记录 ID
+let MAINT_ASSET = null;    // 当前资产 ID
+const MAINT_TYPES = {maintenance:'保养', repair:'维修', inspection:'年检', insurance:'保险', cert:'证照'};
+
+function openMaint(id){
+  MAINT_ID=null; MAINT_ASSET=id;
+  $('maintTitle').textContent='维保记录 · 资产 '+id;
+  $('maintErr').style.display='none';
+  _maintResetForm();
+  $('maintModal').classList.add('show');
+  loadMaint(id);
+}
+async function loadMaint(id){
+  try{
+    const rows = await api('/api/assets/'+id+'/maintenances');
+    if(!rows.length){
+      $('maintList').innerHTML = '<div class="muted">暂无维保记录，在下方添加第一条。</div>';
+      return;
+    }
+    const now = Date.now();
+    $('maintList').innerHTML = rows.map(r=>{
+      const due = r.next_due_at ? Number(r.next_due_at) : null;
+      const soon = due && (due - now) <= 30*864e5;
+      return `<div class="maint-item">
+        <div class="rh">
+          <span class="t">${escapeHtml(r.title)}</span>
+          <span class="maint-type">${MAINT_TYPES[r.record_type]||r.record_type}</span>
+        </div>
+        <div class="meta">
+          完成：${fmtTs(r.done_at)||'—'} ｜ 到期：<span class="${soon?'due-soon':''}">${fmtTs(r.next_due_at)||'—'}</span>
+          ${r.cost!=null?('｜费用：¥'+r.cost):''} ${r.note?('｜'+escapeHtml(r.note)):''}
+        </div>
+        <div class="row-actions">
+          <button onclick="editMaint(${r.id})">编辑</button>
+          <button class="danger" onclick="delMaint(${r.id})">删除</button>
+        </div>
+      </div>`;
+    }).join('');
+  }catch(e){ $('maintList').innerHTML = `<div class="msg err">加载失败：${escapeHtml(e.message)}</div>`; }
+}
+function _maintResetForm(){
+  MAINT_ID=null;
+  $('m_type').value='maintenance'; $('m_title').value='';
+  $('m_done').value=''; $('m_next').value=''; $('m_cost').value=''; $('m_note').value='';
+  $('btnMaintSave').textContent='保存记录';
+}
+function editMaint(rid){
+  api('/api/assets/'+MAINT_ASSET+'/maintenances').then(rows=>{
+    const r = rows.find(x=>x.id===rid); if(!r) return;
+    MAINT_ID=rid;
+    $('m_type').value=r.record_type||'maintenance';
+    $('m_title').value=r.title||'';
+    $('m_done').value=_msToDate(r.done_at);
+    $('m_next').value=_msToDate(r.next_due_at);
+    $('m_cost').value=r.cost!=null?r.cost:'';
+    $('m_note').value=r.note||'';
+    $('btnMaintSave').textContent='更新记录';
+    $('maintForm').scrollIntoView({behavior:'smooth'});
+  }).catch(e=>alert('读取失败：'+e.message));
+}
+async function delMaint(rid){
+  if(!confirm('确定删除这条维保记录吗？')) return;
+  try{ await api('/api/assets/'+MAINT_ASSET+'/maintenances/'+rid, {method:'DELETE'}); loadMaint(MAINT_ASSET); }
+  catch(e){ alert('删除失败：'+e.message); }
+}
+// 日期字符串(yyyy-mm-dd) → 毫秒时间戳；空值返回 null。
+function _dateToMs(v){ return v ? new Date(v+'T00:00:00').getTime() : null; }
+// 毫秒时间戳 → yyyy-mm-dd（本地日期）；空值返回 ''。
+function _msToDate(v){ if(!v) return ''; const d=new Date(Number(v)); const p=n=>String(n).padStart(2,'0'); return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate()); }
+async function saveMaint(){
+  $('maintErr').style.display='none';
+  const title=$('m_title').value.trim();
+  if(!title){ $('maintErr').style.display='block'; $('maintErr').textContent='项目标题必填'; return; }
+  const body={
+    record_type:$('m_type').value, title,
+    done_at:_dateToMs($('m_done').value),
+    next_due_at:_dateToMs($('m_next').value),
+    cost:$('m_cost').value!==''?Number($('m_cost').value):null,
+    note:$('m_note').value.trim()||''
+  };
+  try{
+    if(MAINT_ID) await api('/api/assets/'+MAINT_ASSET+'/maintenances/'+MAINT_ID, {method:'PUT',body:JSON.stringify(body)});
+    else await api('/api/assets/'+MAINT_ASSET+'/maintenances', {method:'POST',body:JSON.stringify(body)});
+    _maintResetForm(); loadMaint(MAINT_ASSET);
+  }catch(e){ $('maintErr').style.display='block'; $('maintErr').textContent=e.message; }
+}
+$('btnMaintSave').onclick=saveMaint;
+$('btnMaintCancel').onclick=()=>$('maintModal').classList.remove('show');
+
+// 启动
+if(TOKEN){ showApp(); $('who').textContent='已登录'; loadAssets(); }
+else showLogin();
+</script>
+</body>
+</html>

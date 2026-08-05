@@ -1,0 +1,7 @@
+id: wifi_bt_proxy
+name: "WiFi & BT Proxy"
+description: "Companion 容器挂载宿主 D-Bus，以 HTTP 暴露宿主 WiFi/蓝牙扫描能力，供主应用容器经虚拟网络调用"
+variables:
+  - name: PROXY_PORT
+    description: "companion 容器内代理服务监听端口（主容器以服务名 wifi_bt_proxy:<端口> 访问）"
+    default_value: "9876"

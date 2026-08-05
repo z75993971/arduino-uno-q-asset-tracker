@@ -1,0 +1,13 @@
+.page { padding: 20rpx; }
+.title { font-size: 36rpx; font-weight: 700; color: #f8fafc; }
+.name { color: #94a3b8; margin: 8rpx 0 20rpx; }
+.label { color: #94a3b8; }
+.actions { display: flex; gap: 16rpx; margin-top: 24rpx; }
+.actions button { flex: 1; background: #2563eb; color: #fff; font-size: 26rpx; }
+.actions .ghost { background: #334155; }
+.section-title { font-size: 30rpx; font-weight: 700; margin-bottom: 12rpx; }
+.event { border-left: 4rpx solid #38bdf8; padding: 8rpx 0 18rpx 20rpx; margin-left: 8rpx; }
+.event-title { font-weight: 700; }
+.event-detail { color: #cbd5e1; font-size: 24rpx; margin-top: 6rpx; }
+.event-time { color: #64748b; font-size: 21rpx; margin-top: 6rpx; }
+.empty { text-align: center; color: #64748b; padding: 50rpx 0; }

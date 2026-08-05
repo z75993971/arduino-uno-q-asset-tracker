@@ -1,0 +1,70 @@
+services:
+  api:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    working_dir: /app/app
+    command: uvicorn main:app --host 0.0.0.0 --port 8000
+    # 挂载主机源码目录，便于免重建热更新（安全/性能修复直接改主机文件后重启容器即可）。
+    volumes:
+      - ./../app:/app/app:ro
+    environment:
+      DATABASE_URL: postgresql+psycopg2://asset:${POSTGRES_PASSWORD}@db:5432/asset_tracker
+      ADMIN_TOKEN: ${ADMIN_TOKEN}
+      SEED_DEMO: ${SEED_DEMO:-1}
+      MQTT_URL: ${MQTT_URL:-}
+      CORS_ORIGINS: ${CORS_ORIGINS:-https://tracker.smartcar.space,http://MADAOCHENGGONG0202.local:8080,http://localhost:8080,http://127.0.0.1:8080}
+      ENABLE_DOCS: ${ENABLE_DOCS:-0}
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  simulator:
+    build:
+      context: ../../asset-tracker-applab/python
+      dockerfile: Dockerfile.simulator
+    working_dir: /app
+    command: python main.py
+    volumes:
+      - simulator_data:/app/data
+      - ./simulator-config.json:/app/config.json:ro
+    depends_on:
+      api:
+        condition: service_started
+    restart: unless-stopped
+
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: asset
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: asset_tracker
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U asset -d asset_tracker"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  proxy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "7599:7599"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - /opt/asset-tracker/certs:/certs:ro
+    depends_on:
+      api:
+        condition: service_started
+    networks:
+      - default
+
+volumes:
+  pgdata:
+  simulator_data:

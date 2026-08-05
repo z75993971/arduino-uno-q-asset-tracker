@@ -1,0 +1,10 @@
+name: 资产追踪
+description: "Arduino Uno Q 物流资产追踪：位置 + 温湿度 + 气压 + 运动状态(XYZ)，上报 tracker.smartcar.space"
+icon: "📦"
+version: "0.2.0"
+ports:
+  - 8080
+bricks:
+  - wifi_bt_proxy:
+      variables:
+        PROXY_PORT: "9876"

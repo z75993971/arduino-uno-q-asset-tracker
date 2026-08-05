@@ -1,0 +1,12 @@
+.page { padding: 20rpx; }
+.title { font-size: 32rpx; font-weight: 700; margin-bottom: 16rpx; }
+.label { color: #94a3b8; font-size: 24rpx; }
+.form .label { margin: 18rpx 0 8rpx; }
+input { background: #0f172a; border: 1rpx solid #475569; border-radius: 12rpx; padding: 18rpx; color: #f8fafc; }
+button { background: #2563eb; color: #fff; margin-top: 24rpx; }
+.notice { border-top: 1rpx solid #334155; padding: 20rpx 0; }
+.notice.read { opacity: .55; }
+.notice-title { font-weight: 700; }
+.notice-body { color: #cbd5e1; font-size: 24rpx; margin: 8rpx 0; }
+.notice button { margin: 8rpx 0 0; }
+.empty { color: #64748b; text-align: center; padding: 30rpx 0; }

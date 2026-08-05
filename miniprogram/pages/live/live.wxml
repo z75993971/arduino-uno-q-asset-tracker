@@ -1,0 +1,53 @@
+<view class="page">
+  <view class="hd">
+    <view class="name">{{name}}</view>
+    <view class="dot {{online ? 'on' : 'off'}}">{{online ? '实时连接' : '离线'}}</view>
+  </view>
+
+  <view class="motion motion-{{motionRaw}}">
+    <view class="mt">{{motion}}</view>
+    <view class="ms">运动状态</view>
+  </view>
+
+  <view class="grid">
+    <view class="cell">
+      <view class="cv">{{temp}}<text class="u">°C</text></view>
+      <view class="ck">温度</view>
+    </view>
+    <view class="cell">
+      <view class="cv">{{hum}}<text class="u">%</text></view>
+      <view class="ck">湿度</view>
+    </view>
+    <view class="cell">
+      <view class="cv">{{pressure}}<text class="u">hPa</text></view>
+      <view class="ck">气压</view>
+    </view>
+  </view>
+
+  <view class="card" wx:if="{{showMap}}">
+    <view class="k">位置</view>
+    <map class="map" latitude="{{lat}}" longitude="{{lng}}" scale="16" markers="{{[{id:1,latitude:lat,longitude:lng}]}}" show-location></map>
+    <view class="sub">经 {{lng}} · 纬 {{lat}} · 精度 ±{{acc}}m</view>
+  </view>
+
+  <view class="card power">
+    <view class="k">设备电源</view>
+    <view class="row"><text>电量</text><text>{{battery}}%</text></view>
+    <view class="row"><text>电压</text><text>{{voltage}}V</text></view>
+    <view class="row"><text>充电</text><text>{{charging}}</text></view>
+    <view class="row"><text>预计续航</text><text>{{runtime}} 小时</text></view>
+  </view>
+
+  <view class="card shipment" bindtap="goShipment">
+    <view class="k">活动运单</view>
+    <view class="ship-no">{{shipmentNo}}</view>
+    <view wx:if="{{shipment}}" class="sub">状态 {{shipmentStatus}} · 温区 {{temperatureRange}}</view>
+  </view>
+
+  <view class="foot">
+    <button class="btn" bindtap="goTrack">轨迹回放</button>
+    <button class="btn ghost" bindtap="goAlerts">告警记录</button>
+  </view>
+
+  <view class="upd">更新于 {{updatedAt}}</view>
+</view>

@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>链迹 TraceLink · 物流资产追踪云</title>
+<meta name="description" content="位置、温湿度、气压、三轴运动、电量一体感知；运单、电子围栏、冷链合规闭环管理。Web 看板、微信小程序与多端 API 一体接入。" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    --bg:#FAF6EF; --bg-2:#F2EBDD; --surface:#FFFFFF; --surface-2:#FBF7F0;
+    --ink:#1B1813; --muted:#6E675C; --line:#E7DECF;
+    --accent:#D9532B; --accent-2:#1F6F78; --accent-soft:rgba(217,83,43,.12);
+    --teal-soft:rgba(31,111,120,.12);
+    --shadow:0 24px 60px -28px rgba(43,33,20,.35);
+    --radius:22px;
+    --maxw:1200px;
+    --ease:cubic-bezier(.16,1,.3,1);
+  }
+  [data-theme="dark"]{
+    --bg:#12100C; --bg-2:#1A1712; --surface:#1E1A14; --surface-2:#221D16;
+    --ink:#F4EEE2; --muted:#A89E8C; --line:#2C271F;
+    --accent:#F2734A; --accent-2:#36C2B4; --accent-soft:rgba(242,115,74,.16);
+    --teal-soft:rgba(54,194,180,.14);
+    --shadow:0 28px 70px -30px rgba(0,0,0,.7);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{
+    font-family:"Outfit",ui-sans-serif,system-ui,-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    background:var(--bg); color:var(--ink); line-height:1.6; -webkit-font-smoothing:antialiased;
+    transition:background .5s var(--ease),color .5s var(--ease);
+    overflow-x:hidden;
+  }
+  h1,h2,h3{font-family:"Fraunces",Georgia,"Songti SC",serif; font-weight:600; letter-spacing:-.01em; line-height:1.12}
+  a{color:inherit; text-decoration:none}
+  .wrap{max-width:var(--maxw); margin:0 auto; padding:0 24px}
+  .muted{color:var(--muted)}
+  .eyebrow{font-size:13px; font-weight:600; letter-spacing:.18em; text-transform:uppercase; color:var(--accent)}
+  .btn{
+    display:inline-flex; align-items:center; gap:10px; padding:13px 22px; border-radius:999px;
+    font-weight:600; font-size:15px; cursor:pointer; border:1px solid transparent; transition:transform .25s var(--ease),background .25s,box-shadow .25s;
+  }
+  .btn-primary{background:var(--accent); color:#fff; box-shadow:0 14px 30px -14px rgba(217,83,43,.7)}
+  .btn-primary:hover{transform:translateY(-2px)}
+  .btn-ghost{background:transparent; border-color:var(--line); color:var(--ink)}
+  .btn-ghost:hover{background:var(--surface); transform:translateY(-2px)}
+  .card{background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); box-shadow:var(--shadow)}
+
+  /* NAV */
+  header.nav{position:sticky; top:0; z-index:50; backdrop-filter:blur(14px); background:color-mix(in srgb,var(--bg) 82%,transparent); border-bottom:1px solid var(--line)}
+  .nav-inner{display:flex; align-items:center; justify-content:space-between; height:72px}
+  .brand{display:flex; align-items:center; gap:11px; font-family:"Fraunces",serif; font-weight:600; font-size:20px}
+  .brand .dot{width:30px; height:30px; border-radius:9px; background:linear-gradient(135deg,var(--accent),var(--accent-2)); display:grid; place-items:center; color:#fff; font-size:15px; font-family:"Outfit",sans-serif; font-weight:700}
+  .nav-links{display:flex; gap:30px; font-size:15px; font-weight:500}
+  .nav-links a{color:var(--muted); transition:color .2s}
+  .nav-links a:hover{color:var(--ink)}
+  .nav-right{display:flex; align-items:center; gap:14px}
+  .theme-toggle{width:42px; height:42px; border-radius:50%; border:1px solid var(--line); background:var(--surface); cursor:pointer; display:grid; place-items:center; font-size:18px; transition:transform .3s var(--ease)}
+  .theme-toggle:hover{transform:rotate(18deg)}
+
+  /* HERO */
+  .hero{display:grid; grid-template-columns:1.05fr .95fr; gap:54px; align-items:center; padding:78px 0 64px}
+  .hero h1{font-size:clamp(38px,5vw,62px); margin:18px 0 20px}
+  .hero h1 em{font-style:normal; color:var(--accent)}
+  .hero p.lead{font-size:18px; max-width:34ch; color:var(--muted)}
+  .hero-cta{display:flex; gap:14px; margin-top:30px; flex-wrap:wrap}
+  .pill{display:inline-flex; align-items:center; gap:8px; padding:7px 14px; border-radius:999px; background:var(--accent-soft); color:var(--accent); font-size:13px; font-weight:600}
+  .pill .live{width:8px; height:8px; border-radius:50%; background:var(--accent); box-shadow:0 0 0 0 var(--accent); animation:pulse 1.8s infinite}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--accent) 60%,transparent)}70%{box-shadow:0 0 0 10px transparent}100%{box-shadow:0 0 0 0 transparent}}
+
+  /* HERO VISUAL */
+  .visual{position:relative; aspect-ratio:1/1; border-radius:28px; background:radial-gradient(120% 120% at 80% 10%,var(--teal-soft),transparent 55%),var(--surface-2); border:1px solid var(--line); box-shadow:var(--shadow); overflow:hidden}
+  .visual svg{position:absolute; inset:0; width:100%; height:100%}
+  .marker{transform-box:fill-box; transform-origin:center; animation:float 4s ease-in-out infinite}
+  @keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+  .vcard{position:absolute; left:18px; bottom:18px; right:18px; display:flex; gap:10px; flex-wrap:wrap}
+  .chip{background:color-mix(in srgb,var(--surface) 88%,transparent); border:1px solid var(--line); border-radius:14px; padding:10px 12px; font-size:12.5px; backdrop-filter:blur(8px)}
+  .chip b{display:block; font-size:16px; font-family:"Fraunces",serif}
+
+  /* STATS */
+  .stats{display:grid; grid-template-columns:repeat(4,1fr); gap:18px; margin:8px 0 72px}
+  .stat{padding:26px 24px; border-radius:18px; background:var(--surface); border:1px solid var(--line)}
+  .stat .n{font-family:"Fraunces",serif; font-size:34px; color:var(--accent)}
+  .stat .l{color:var(--muted); font-size:14px; margin-top:4px}
+
+  /* SECTION */
+  section.block{padding:64px 0}
+  .sec-head{max-width:62ch; margin-bottom:38px}
+  .sec-head h2{font-size:clamp(28px,3.4vw,42px); margin:12px 0 14px}
+  .sec-head p{color:var(--muted); font-size:17px}
+
+  /* BENTO */
+  .bento{display:grid; grid-template-columns:repeat(6,1fr); gap:18px}
+  .feat{grid-column:span 2; padding:24px; border-radius:20px; background:var(--surface); border:1px solid var(--line); transition:transform .35s var(--ease),box-shadow .35s,border-color .35s; position:relative; overflow:hidden}
+  .feat.wide{grid-column:span 3}
+  .feat:hover{transform:translateY(-4px); box-shadow:var(--shadow); border-color:color-mix(in srgb,var(--accent) 40%,var(--line))}
+  .feat .ico{width:46px; height:46px; border-radius:13px; display:grid; place-items:center; background:var(--accent-soft); color:var(--accent); margin-bottom:16px; font-size:22px}
+  .feat.teal .ico{background:var(--teal-soft); color:var(--accent-2)}
+  .feat h3{font-family:"Outfit",sans-serif; font-size:18px; font-weight:600; margin-bottom:8px}
+  .feat p{color:var(--muted); font-size:14.5px}
+  .feat .tag{position:absolute; top:18px; right:18px; font-size:11px; color:var(--muted); border:1px solid var(--line); border-radius:999px; padding:3px 9px}
+
+  /* STEPS */
+  .steps{display:grid; grid-template-columns:repeat(3,1fr); gap:20px}
+  .step{padding:28px; border-radius:20px; background:var(--surface); border:1px solid var(--line); position:relative}
+  .step .num{font-family:"Fraunces",serif; font-size:15px; color:var(--accent); font-weight:600}
+  .step h3{font-family:"Outfit",sans-serif; font-size:19px; margin:10px 0 8px}
+  .step p{color:var(--muted); font-size:14.5px}
+
+  /* COMPLIANCE */
+  .comp{display:grid; grid-template-columns:1fr 1fr; gap:30px; align-items:center}
+  .comp .metrics{display:grid; grid-template-columns:repeat(2,1fr); gap:14px}
+  .metric{padding:20px; border-radius:16px; background:var(--surface); border:1px solid var(--line)}
+  .metric .n{font-family:"Fraunces",serif; font-size:28px}
+  .metric .l{color:var(--muted); font-size:13px; margin-top:2px}
+  .comp .panel{border-radius:24px; padding:34px; background:linear-gradient(160deg,var(--accent-soft),var(--teal-soft)); border:1px solid var(--line)}
+  .comp .panel h3{font-family:"Outfit",sans-serif; font-size:22px; margin-bottom:12px}
+  .comp .panel ul{list-style:none; display:grid; gap:12px}
+  .comp .panel li{display:flex; gap:10px; align-items:flex-start; font-size:15px}
+  .comp .panel li::before{content:""; width:18px; height:18px; margin-top:3px; border-radius:6px; background:var(--accent); flex:0 0 auto}
+
+  /* TERMINALS */
+  .terms{display:grid; grid-template-columns:repeat(3,1fr); gap:18px}
+  .term{padding:26px; border-radius:20px; background:var(--surface); border:1px solid var(--line); text-align:center}
+  .term .ico{font-size:30px; margin-bottom:12px}
+  .term h3{font-family:"Outfit",sans-serif; font-size:18px; margin-bottom:6px}
+  .term p{color:var(--muted); font-size:14px}
+  .term .soon{font-size:12px; color:var(--accent); font-weight:600; margin-top:8px; display:inline-block}
+
+  /* SECURITY */
+  .sec-grid{display:grid; grid-template-columns:repeat(4,1fr); gap:16px}
+  .sec-item{padding:22px; border-radius:18px; background:var(--surface); border:1px solid var(--line)}
+  .sec-item h3{font-family:"Outfit",sans-serif; font-size:16px; margin-bottom:6px}
+  .sec-item p{color:var(--muted); font-size:13.5px}
+
+  /* CTA */
+  .cta{margin:72px 0; padding:60px; border-radius:28px; background:linear-gradient(135deg,var(--accent),var(--accent-2)); color:#fff; text-align:center; box-shadow:var(--shadow)}
+  .cta h2{font-size:clamp(30px,4vw,46px); margin-bottom:14px}
+  .cta p{opacity:.92; font-size:17px; max-width:48ch; margin:0 auto 26px}
+  .cta .btn-light{background:#fff; color:var(--accent)}
+  .cta .btn-outline{background:transparent; border-color:rgba(255,255,255,.6); color:#fff}
+
+  footer{border-top:1px solid var(--line); padding:40px 0; color:var(--muted); font-size:14px}
+  .foot-inner{display:flex; justify-content:space-between; gap:20px; flex-wrap:wrap; align-items:center}
+  .foot-links{display:flex; gap:22px; flex-wrap:wrap}
+  .foot-links a:hover{color:var(--ink)}
+
+  .reveal{opacity:0; transform:translateY(22px); transition:opacity .7s var(--ease),transform .7s var(--ease)}
+  .reveal.in{opacity:1; transform:none}
+
+  @media (max-width:980px){
+    .hero{grid-template-columns:1fr; gap:36px; padding:54px 0 40px}
+    .visual{max-width:460px}
+    .stats{grid-template-columns:repeat(2,1fr)}
+    .bento{grid-template-columns:repeat(2,1fr)}
+    .feat,.feat.wide{grid-column:span 1}
+    .comp{grid-template-columns:1fr}
+    .steps,.terms,.sec-grid{grid-template-columns:1fr}
+    .nav-links{display:none}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{animation:none !important; scroll-behavior:auto}
+    .reveal{opacity:1; transform:none; transition:none}
+  }
+</style>
+</head>
+<body>
+
+<header class="nav">
+  <div class="wrap nav-inner">
+    <a class="brand" href="#top"><span class="dot">链</span> 链迹 TraceLink</a>
+    <nav class="nav-links">
+      <a href="#features">产品能力</a>
+      <a href="#compliance">冷链合规</a>
+      <a href="#terminals">多端接入</a>
+      <a href="#security">安全架构</a>
+    </nav>
+    <div class="nav-right">
+      <button class="theme-toggle" id="themeToggle" aria-label="切换主题">◐</button>
+      <a class="btn btn-ghost" id="navPos" href="/positioning">定位功能对比</a>
+      <a class="btn btn-primary" href="/dashboard">进入运营看板</a>
+    </div>
+  </div>
+</header>
+
+<main id="top" class="wrap">
+
+  <!-- HERO -->
+  <section class="hero">
+    <div>
+      <span class="pill"><span class="live"></span> 实时 WebSocket 推送 · 演示环境运行中</span>
+      <h1>让每一件资产<br><em>全程可见、可信、可控</em></h1>
+      <p class="lead">位置、温湿度、气压、三轴运动与电量一体感知，运单、电子围栏与冷链合规形成闭环管理。</p>
+      <div class="hero-cta">
+        <a class="btn btn-primary" href="/dashboard">进入运营看板</a>
+        <a class="btn btn-ghost" href="/docs">查看 API 文档</a>
+      </div>
+    </div>
+    <div class="visual" aria-hidden="true">
+      <svg viewBox="0 0 400 400" preserveAspectRatio="xMidYMid slice">
+        <defs>
+          <linearGradient id="route" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="var(--accent)"/>
+            <stop offset="1" stop-color="var(--accent-2)"/>
+          </linearGradient>
+        </defs>
+        <g stroke="var(--line)" stroke-width="1.2" opacity="0.7">
+          <path d="M40 320 C120 260 150 200 220 180 S320 120 360 70" fill="none" stroke="url(#route)" stroke-width="3" stroke-linecap="round"/>
+        </g>
+        <g fill="var(--line)">
+          <circle cx="40" cy="320" r="6"/><circle cx="150" cy="200" r="5"/><circle cx="220" cy="180" r="5"/><circle cx="320" cy="120" r="5"/>
+        </g>
+        <g class="marker">
+          <circle cx="360" cy="70" r="16" fill="var(--accent)"/>
+          <circle cx="360" cy="70" r="26" fill="none" stroke="var(--accent)" stroke-width="2" opacity="0.5"/>
+          <text x="360" y="76" text-anchor="middle" font-size="16" fill="#fff" font-family="Outfit,sans-serif" font-weight="700">◉</text>
+        </g>
+        <g opacity="0.5" stroke="var(--line)" stroke-width="1">
+          <line x1="0" y1="100" x2="400" y2="100"/><line x1="0" y1="200" x2="400" y2="200"/><line x1="0" y1="300" x2="400" y2="300"/>
+          <line x1="100" y1="0" x2="100" y2="400"/><line x1="200" y1="0" x2="200" y2="400"/><line x1="300" y1="0" x2="300" y2="400"/>
+        </g>
+      </svg>
+      <div class="vcard">
+        <div class="chip">温度<b id="vTemp">4.1°C</b></div>
+        <div class="chip">状态<b>在途</b></div>
+        <div class="chip">续航<b>99%</b></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- STATS -->
+  <section class="stats reveal">
+    <div class="stat"><div class="n">1</div><div class="l">演示设备在线</div></div>
+    <div class="stat"><div class="n">500+</div><div class="l">轨迹采样点</div></div>
+    <div class="stat"><div class="n">6</div><div class="l">运单生命周期状态</div></div>
+    <div class="stat"><div class="n">3</div><div class="l">终端接入形态</div></div>
+  </section>
+
+  <!-- FEATURES -->
+  <section class="block" id="features">
+    <div class="sec-head reveal">
+      <span class="eyebrow">产品能力</span>
+      <h2>从边缘感知到云端决策的完整链路</h2>
+      <p>不堆功能，只解决物流与冷链资产最痛的可见性问题：在哪、状态如何、是否合规、是否异常。</p>
+    </div>
+    <div class="bento">
+      <article class="feat reveal"><div class="ico">◎</div><h3>实时位置追踪</h3><p>WiFi / 北斗 / GPS 指纹融合定位，弱信号环境自动补算移动轨迹。</p><span class="tag">定位</span></article>
+      <article class="feat teal reveal"><div class="ico">🌡</div><h3>温湿度与气压</h3><p>环境传感器持续采集，冷链断链秒级感知，异常立即告警。</p><span class="tag">环境</span></article>
+      <article class="feat reveal"><div class="ico">⛰</div><h3>三轴运动识别</h3><p>基于 XYZ 合加速度、方差与倾角，识别静止 / 运动 / 震动 / 倾斜。</p><span class="tag">IMU</span></article>
+      <article class="feat teal reveal"><div class="ico">🔋</div><h3>电量与续航预测</h3><p>有状态电量模型，按静止 / 运动差异化耗电，输出预计续航。</p><span class="tag">电源</span></article>
+      <article class="feat wide reveal"><div class="ico">📦</div><h3>运单全生命周期</h3><p>草稿 → 就绪 → 在途 → 签收 → 完成 → 取消，状态机驱动设备绑定与合规快照，历史运单不受模板变更影响。</p><span class="tag">运单</span></article>
+      <article class="feat wide reveal"><div class="ico">⚠</div><h3>电子围栏与路线</h3><p>地理围栏进出事件、路线偏离、停留超时自动判定，结合告警生命周期闭环处理。</p><span class="tag">地理</span></article>
+      <article class="feat reveal"><div class="ico">🤝</div><h3>交接签收</h3><p>运单节点交接登记，责任链清晰可追溯，支持现场备注与附件。</p><span class="tag">交接</span></article>
+      <article class="feat teal reveal"><div class="ico">🔁</div><h3>弱网缓存补传</h3><p>离线落盘 Outbox，网络恢复后顺序补传，至少一次交付，不丢数据。</p><span class="tag">可靠</span></article>
+      <article class="feat reveal"><div class="ico">🎛</div><h3>远程设备配置</h3><p>云端下发配置任务，设备版本化 ACK 回执，防止旧版本覆盖新配置。</p><span class="tag">运维</span></article>
+      <article class="feat teal reveal"><div class="ico">🔔</div><h3>通知中心</h3><p>异常聚合为站内通知，预留微信 / 短信通道适配，按租户隔离。</p><span class="tag">通知</span></article>
+    </div>
+  </section>
+
+  <!-- STEPS -->
+  <section class="block">
+    <div class="sec-head reveal">
+      <span class="eyebrow">工作流</span>
+      <h2>三步接入，资产即刻上线</h2>
+    </div>
+    <div class="steps">
+      <div class="step reveal"><div class="num">01 / 感知</div><h3>边缘设备采集</h3><p>Arduino UNO Q 外接传感器或模拟数据，统一封装为环境、IMU、运动与电源报文。</p></div>
+      <div class="step reveal"><div class="num">02 / 上云</div><h3>云端接收与校验</h3><p>REST / WebSocket 双通道上报，严格契约校验，按设备幂等去重，保证数据一致。</p></div>
+      <div class="step reveal"><div class="num">03 / 洞察</div><h3>看板与合规</h3><p>Web 看板实时呈现位置、温湿度与电量，运单、围栏与冷链报告一键生成。</p></div>
+    </div>
+  </section>
+
+  <!-- COMPLIANCE -->
+  <section class="block" id="compliance">
+    <div class="sec-head reveal">
+      <span class="eyebrow">冷链合规</span>
+      <h2>把“温度没问题”变成可审计的证据</h2>
+    </div>
+    <div class="comp">
+      <div class="metrics reveal">
+        <div class="metric"><div class="n">最低/最高</div><div class="l">温度区间统计</div></div>
+        <div class="metric"><div class="n">平均</div><div class="l">采样均值</div></div>
+        <div class="metric"><div class="n">覆盖率</div><div class="l">采样完整度</div></div>
+        <div class="metric"><div class="n">超温时长</div><div class="l">累计 / 最长连续</div></div>
+      </div>
+      <div class="panel reveal">
+        <h3>合规报告自动生成</h3>
+        <ul>
+          <li>温区快照在启运时锁定，后续模板修改不影响历史判定</li>
+          <li>超温次数、累计时长、最长连续超温自动汇总</li>
+          <li>一键导出可打印中文 HTML，便于交接与监管留档</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- TERMINALS -->
+  <section class="block" id="terminals">
+    <div class="sec-head reveal">
+      <span class="eyebrow">多端接入</span>
+      <h2>同一套数据，多种操作入口</h2>
+    </div>
+    <div class="terms">
+      <div class="term reveal"><div class="ico">🖥</div><h3>Web 运营看板</h3><p>实时地图、温湿度趋势、设备状态与告警中心，开箱即用。</p></div>
+      <div class="term reveal"><div class="ico">💬</div><h3>微信小程序</h3><p>移动端查看设备、运单、告警与合规，现场交接更顺手。</p></div>
+      <div class="term reveal"><div class="ico">📱</div><h3>iOS / Android</h3><p>复用同一 REST / WebSocket API，原生 App 可平滑扩展。<span class="soon">规划中</span></p></div>
+    </div>
+  </section>
+
+  <!-- SECURITY -->
+  <section class="block" id="security">
+    <div class="sec-head reveal">
+      <span class="eyebrow">安全架构</span>
+      <h2>多租户隔离，从设备到账号</h2>
+    </div>
+    <div class="sec-grid">
+      <div class="sec-item reveal"><h3>租户隔离</h3><p>数据按租户边界过滤，跨租户访问在网关层即被拒绝。</p></div>
+      <div class="sec-item reveal"><h3>角色权限</h3><p>admin / operator / viewer 三级 RBAC，操作范围可控。</p></div>
+      <div class="sec-item reveal"><h3>设备令牌</h3><p>每台设备独立 Bearer Token，配置回执仅目标设备可确认。</p></div>
+      <div class="sec-item reveal"><h3>传输加密</h3><p>公网访问统一 HTTPS / WSS，凭证与数据全程加密。</p></div>
+    </div>
+  </section>
+
+  <!-- CTA -->
+  <section class="cta reveal">
+    <h2>把资产装进可观测的云</h2>
+    <p>现在就打开运营看板，查看演示设备的实时位置、温湿度与续航；或阅读 API 文档开始接入你自己的设备。</p>
+    <div class="hero-cta" style="justify-content:center">
+      <a class="btn btn-light" href="/dashboard">进入运营看板</a>
+      <a class="btn btn-outline" href="/docs">API 文档</a>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap foot-inner">
+    <div>链迹 TraceLink · 物流资产追踪云（演示环境）</div>
+    <nav class="foot-links">
+      <a href="/dashboard">运营看板</a>
+      <a id="footPos" href="/positioning">定位功能对比</a>
+      <a href="/docs">API 文档</a>
+      <a href="/api/health">健康检查</a>
+      <a href="#top">回到顶部</a>
+    </nav>
+  </div>
+</footer>
+
+<script>
+(function(){
+  var root = document.documentElement;
+  var saved = localStorage.getItem('tracelink-theme');
+  if(saved) root.setAttribute('data-theme', saved);
+  else if(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) root.setAttribute('data-theme','dark');
+
+  var btn = document.getElementById('themeToggle');
+  btn.addEventListener('click', function(){
+    var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    root.setAttribute('data-theme', next);
+    localStorage.setItem('tracelink-theme', next);
+  });
+
+  var io = new IntersectionObserver(function(entries){
+    entries.forEach(function(e){ if(e.isIntersecting){ e.target.classList.add('in'); io.unobserve(e.target); } });
+  }, {threshold:0.12});
+  document.querySelectorAll('.reveal').forEach(function(el){ io.observe(el); });
+
+  // 演示数据轻微跳动，制造“实时”感
+  var tempEl = document.getElementById('vTemp');
+  if(tempEl && !window.matchMedia('(prefers-reduced-motion: reduce)').matches){
+    setInterval(function(){
+      var t = (3.6 + Math.random()*1.2).toFixed(1);
+      tempEl.textContent = t + '°C';
+    }, 2600);
+  }
+})();
+</script>
+<script>
+  // 定位功能对比入口：按部署前缀(/ 或 /asset)修正跳转地址
+  (function(){
+    var base = location.pathname.startsWith('/asset') ? '/asset' : '';
+    ['navPos','footPos'].forEach(function(id){
+      var el = document.getElementById(id);
+      if(el) el.href = base + '/positioning';
+    });
+  })();
+</script>
+</body>
+</html>

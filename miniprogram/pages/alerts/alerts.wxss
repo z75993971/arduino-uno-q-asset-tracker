@@ -1,0 +1,17 @@
+.page { padding: 24rpx; }
+.item { display: flex; gap: 18rpx; background: #1e293b; border-radius: 18rpx; padding: 24rpx; margin-bottom: 18rpx; border: 1px solid rgba(255,255,255,.05); }
+.lv { font-size: 22rpx; font-weight: 700; padding: 8rpx 14rpx; height: fit-content; border-radius: 10rpx; color: #fff; }
+.lv-info { background: #475569; }
+.lv-warning { background: #b45309; }
+.lv-critical { background: #b91c1c; }
+.body { flex: 1; min-width: 0; }
+.head { display: flex; align-items: center; justify-content: space-between; gap: 12rpx; }
+.tp { font-size: 28rpx; font-weight: 700; color: #f1f5f9; }
+.status { font-size: 21rpx; border-radius: 999rpx; padding: 5rpx 12rpx; }
+.status.active { color: #f87171; background: rgba(248,113,113,.15); }
+.status.resolved { color: #34d399; background: rgba(52,211,153,.15); }
+.mg { font-size: 24rpx; color: #cbd5e1; margin-top: 6rpx; }
+.meta, .tm { font-size: 22rpx; color: #64748b; margin-top: 8rpx; }
+button { margin: 14rpx 0 0; background: #2563eb; color: #fff; }
+.acked { color: #34d399; font-size: 22rpx; margin-top: 12rpx; }
+.empty { text-align: center; color: #64748b; font-size: 26rpx; padding: 60rpx 0; }

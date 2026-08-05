@@ -1,0 +1,18 @@
+<view class="page">
+  <view wx:if="{{summary}}" class="card">
+    <view class="state state-{{summary.state}}">{{stateText}}</view>
+    <view class="row"><text class="label">温区</text><text>{{range}}</text></view>
+    <view class="metrics">
+      <view><text>{{min}}</text><text class="label">最低</text></view>
+      <view><text>{{max}}</text><text class="label">最高</text></view>
+      <view><text>{{avg}}</text><text class="label">平均</text></view>
+    </view>
+    <view class="row"><text class="label">采样覆盖率</text><text>{{coverage}}</text></view>
+    <view class="row"><text class="label">采样次数</text><text>{{count}}</text></view>
+    <view class="row"><text class="label">超温次数</text><text>{{excursions}}</text></view>
+    <view class="row"><text class="label">超温分钟</text><text>{{minutes}}</text></view>
+    <button bindtap="copyReport">复制合规报告地址</button>
+  </view>
+  <view wx:if="{{loading}}" class="empty">加载中…</view>
+  <view wx:if="{{!loading && !summary}}" class="empty">暂无合规数据</view>
+</view>

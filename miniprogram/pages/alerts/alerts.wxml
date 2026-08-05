@@ -1,0 +1,15 @@
+<view class="page">
+  <view class="item {{'lv-'+item.level}}" wx:for="{{list}}" wx:key="id">
+    <view class="lv">{{item.levelTxt}}</view>
+    <view class="body">
+      <view class="head"><view class="tp">{{item.type}}</view><view class="status {{item.active ? 'active' : 'resolved'}}">{{item.statusTxt}}</view></view>
+      <view class="mg">{{item.msg}}</view>
+      <view class="meta">发生 {{item.occurrences}} 次 · {{item.time}}</view>
+      <view wx:if="{{resolvedTime}}" class="tm">恢复于 {{item.resolvedTime}}</view>
+      <button wx:if="{{!item.ack}}" size="mini" data-id="{{item.id}}" bindtap="ack">确认</button>
+      <view wx:else class="acked">已确认</view>
+    </view>
+  </view>
+  <view wx:if="{{list.length===0 && !loading}}" class="empty">暂无告警</view>
+  <view wx:if="{{loading}}" class="empty">加载中…</view>
+</view>

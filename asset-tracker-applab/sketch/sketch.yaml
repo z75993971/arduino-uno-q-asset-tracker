@@ -1,0 +1,4 @@
+# Sketch 依赖配置（App Lab 自动管理，此处仅声明额外库）
+# UNO Q 的 Qwiic 接口走 Wire1（I2C4），使用标准 Wire 库即可，无需第三方库。
+libraries:
+  - name: "Wire"

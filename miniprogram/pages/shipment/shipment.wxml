@@ -1,0 +1,22 @@
+<view class="page">
+  <view wx:if="{{shipment}}" class="card">
+    <view class="title">{{shipment.shipment_no || shipment.id}}</view>
+    <view class="name">{{shipment.name || '未命名运单'}}</view>
+    <view class="row"><text class="label">状态</text><text>{{shipment.status}}</text></view>
+    <view class="row"><text class="label">起点</text><text>{{shipment.origin || '--'}}</text></view>
+    <view class="row"><text class="label">终点</text><text>{{shipment.destination || '--'}}</text></view>
+    <view class="row"><text class="label">设备</text><text>{{shipment.device_ids && shipment.device_ids.length ? shipment.device_ids.join('、') : '--'}}</text></view>
+    <view class="actions"><button bindtap="goHandover">运输交接</button><button class="ghost" bindtap="goCompliance">合规报告</button></view>
+  </view>
+  <view wx:if="{{shipment}}" class="card">
+    <view class="section-title">运单事件</view>
+    <view class="event" wx:for="{{events}}" wx:key="id">
+      <view class="event-title">{{item.title || item.event_type}}</view>
+      <view class="event-detail">{{item.detail || '--'}}</view>
+      <view class="event-time">{{item.ts}}</view>
+    </view>
+    <view wx:if="{{events.length === 0}}" class="empty">暂无事件</view>
+  </view>
+  <view wx:if="{{loading}}" class="empty">加载中…</view>
+  <view wx:if="{{!loading && !shipment}}" class="empty">未找到运单</view>
+</view>

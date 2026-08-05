@@ -1,0 +1,64 @@
+# =====================================================================
+# 资产追踪系统 · 仓库忽略规则
+# 本仓库仅包含系统三大模块：cloud-platform / asset-tracker-applab / miniprogram
+# 工作区中其它无关的实验性子项目（eg800z-*、wifi-scanner-*、qwiic-*、
+# ble-hid-keyboard、photo-purge-app 等）一律不纳入版本控制。
+# =====================================================================
+
+# ----------------------- 密钥 / 凭据（绝不提交） -----------------------
+.asset-tracker-admin-token
+*.env
+.env
+.env.*
+*.pem
+*.key
+*.crt
+id_rsa
+id_ed25519
+
+# ----------------------- 数据库 / 运行时状态 -----------------------
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+*.sqlite3-journal
+*.duckdb
+
+# ----------------------- Python -----------------------
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+.pytest_cache/
+.mypy_cache/
+
+# ----------------------- 系统与编辑器 -----------------------
+.DS_Store
+Thumbs.db
+*.log
+*.swp
+*~
+.idea/
+.vscode/
+
+# ----------------------- 板端 / 小程序运行时产物 -----------------------
+asset-tracker-applab/python/data/
+*.local
+
+# =====================================================================
+# 白名单：仅保留本系统相关内容
+# 先忽略仓库根目录全部内容，再逐个放行需要的目录与文件。
+# =====================================================================
+/*
+!/cloud-platform/
+!/asset-tracker-applab/
+!/miniprogram/
+!/docs/
+!/.gitignore
+!/README.md
+!/README.zh-CN.md
+!/README.en.md
+!/LICENSE

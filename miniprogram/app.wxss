@@ -1,0 +1,21 @@
+page {
+  background: #0f172a;
+  color: #e2e8f0;
+  font-family: -apple-system, "PingFang SC", sans-serif;
+}
+.card {
+  background: #1e293b;
+  border-radius: 16rpx;
+  padding: 24rpx;
+  margin: 16rpx;
+}
+.k { color: #94a3b8; font-size: 24rpx; }
+.v { font-size: 48rpx; font-weight: 700; }
+.badge { display: inline-block; padding: 8rpx 20rpx; border-radius: 999rpx; font-weight: 700; }
+.b-静止 { background: rgba(52,211,153,.18); color: #34d399; }
+.b-运动中 { background: rgba(56,189,248,.18); color: #38bdf8; }
+.b-震动 { background: rgba(248,113,113,.2); color: #f87171; }
+.b-倾斜 { background: rgba(251,191,36,.2); color: #fbbf24; }
+.row { display: flex; justify-content: space-between; padding: 16rpx 0; border-bottom: 1rpx solid #334155; }
+.warn { color: #fbbf24; }
+.crit { color: #f87171; }

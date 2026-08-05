@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>资产追踪 · 实时仪表盘</title>
+<link rel="stylesheet" href="/static/leaflet/leaflet.css" />
+<script src="/static/leaflet/leaflet.js"></script>
+<style>
+  :root{
+    --bg:#0f172a; --panel:#1e293b; --panel2:#273449;
+    --text:#e2e8f0; --muted:#94a3b8; --accent:#38bdf8; --ok:#34d399;
+    --warn:#fbbf24; --bad:#f87171; --line:#334155;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif;
+    background:linear-gradient(160deg,#0b1220,#0f172a);color:var(--text);padding:18px}
+  h1{font-size:20px;margin:0 0 4px}
+  .sub{color:var(--muted);font-size:13px;margin-bottom:16px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;
+    box-shadow:0 8px 24px rgba(0,0,0,.25)}
+  .card .k{color:var(--muted);font-size:12px;letter-spacing:.5px}
+  .card .v{font-size:28px;font-weight:700;margin-top:6px}
+  .card .u{font-size:13px;color:var(--muted);margin-left:4px}
+  .badge{display:inline-block;padding:6px 14px;border-radius:999px;font-weight:700;font-size:15px}
+  .b-静止{background:rgba(52,211,153,.15);color:var(--ok)}
+  .b-运动中{background:rgba(56,189,248,.15);color:var(--accent)}
+  .b-震动{background:rgba(248,113,113,.18);color:var(--bad)}
+  .b-倾斜{background:rgba(251,191,36,.18);color:var(--warn)}
+  .bars{margin-top:12px}
+  .bar-row{display:flex;align-items:center;gap:8px;margin:6px 0;font-size:12px;color:var(--muted)}
+  .bar-track{flex:1;height:8px;background:var(--panel2);border-radius:6px;overflow:hidden}
+  .bar-fill{height:100%;border-radius:6px;transition:width .4s ease}
+  #map{height:380px;border-radius:16px;margin-top:14px;border:1px solid var(--line)}
+  .note{font-size:12px;color:var(--muted);margin-top:10px;line-height:1.6}
+  .pill{display:inline-block;background:var(--panel2);border-radius:8px;padding:3px 8px;margin-right:6px;font-size:12px}
+</style>
+</head>
+<body>
+  <h1>📦 资产追踪 · 实时仪表盘</h1>
+  <div class="sub" id="meta">设备加载中…</div>
+
+  <div class="grid">
+    <div class="card"><div class="k">温度 TEMP</div><div class="v"><span id="temp">--</span><span class="u">°C</span></div></div>
+    <div class="card"><div class="k">湿度 HUMIDITY</div><div class="v"><span id="hum">--</span><span class="u">%</span></div></div>
+    <div class="card"><div class="k">气压 PRESSURE</div><div class="v"><span id="pres">--</span><span class="u">hPa</span></div></div>
+    <div class="card"><div class="k">运动状态 MOTION</div><div class="v" style="font-size:22px"><span id="state" class="badge b-静止">--</span></div>
+      <div class="note" id="motionDetail"></div></div>
+  </div>
+
+  <div class="card" style="margin-top:14px">
+    <div class="k">三轴加速度 (g)</div>
+    <div class="bars">
+      <div class="bar-row">X <div class="bar-track"><div id="ax" class="bar-fill" style="background:#38bdf8;width:50%"></div></div><span id="axv">0.00</span></div>
+      <div class="bar-row">Y <div class="bar-track"><div id="ay" class="bar-fill" style="background:#a78bfa;width:50%"></div></div><span id="ayv">0.00</span></div>
+      <div class="bar-row">Z <div class="bar-track"><div id="az" class="bar-fill" style="background:#34d399;width:50%"></div></div><span id="azv">1.00</span></div>
+    </div>
+    <div class="note">倾斜 <span id="tilt">--</span>° ｜ 置信度 <span id="conf">--</span></div>
+  </div>
+
+  <div id="map"></div>
+  <div class="note">
+    位置来源：<span class="pill" id="locsrc">--</span>
+    最后更新：<span class="pill" id="upd">--</span>
+    <span id="sensors"></span>
+  </div>
+
+<script>
+let map, marker, trackLine;
+const amapTiles = 'https://webrd0{s}.is.autonavi.com/appmaptile?lang=zh_cn&size=1&scale=1&style=8&x={x}&y={y}&z={z}';
+const sub = ['1','2','3','4'];
+
+function initMap(){
+  map = L.map('map',{preferCanvas:true, attributionControl:false}).setView([39.9,116.4], 4);
+  L.tileLayer(amapTiles,{subdomains:sub, maxZoom:18}).addTo(map);
+  marker = L.circleMarker([39.9,116.4],{radius:8,color:'#38bdf8',fillColor:'#38bdf8',fillOpacity:.9}).addTo(map);
+  trackLine = L.polyline([],{color:'#f472b6',weight:3,dashArray:'6,8'}).addTo(map);
+}
+
+function fmtTime(ts){ if(!ts) return '--'; const d=new Date(ts); return d.toLocaleString('zh-CN'); }
+
+async function poll(){
+  try{
+    const [live, hist] = await Promise.all([
+      fetch('/api/live').then(r=>r.json()),
+      fetch('/api/history').then(r=>r.json())
+    ]);
+    if(live.env){
+      setVal('temp', live.env.temp); setVal('hum', live.env.humidity); setVal('pres', live.env.pressure);
+    }
+    if(live.motion){
+      const s = live.motion.state || '--';
+      const b = document.getElementById('state');
+      b.textContent = s; b.className = 'badge b-'+s;
+      document.getElementById('motionDetail').textContent =
+        `幅值 ${live.motion.accel_mag} g ｜ 方差 ${live.motion.variance} ｜ ${live.motion.confidence*100}% 置信`;
+      setBar('ax', live.motion.ax); setBar('ay', live.motion.ay); setBar('az', live.motion.az);
+      document.getElementById('tilt').textContent = live.motion.tilt_deg;
+      document.getElementById('conf').textContent = live.motion.confidence;
+    }
+    if(live.location){
+      const lat=live.location.lat, lon=live.location.lon;
+      marker.setLatLng([lat,lon]);
+      document.getElementById('locsrc').textContent = live.location.source || '定位';
+      map.setView([lat,lon], Math.max(map.getZoom(), 14));
+    }
+    // 轨迹
+    const pts = (hist||[]).filter(p=>p.lat&&p.lon).map(p=>[p.lat,p.lon]);
+    if(pts.length) trackLine.setLatLngs(pts);
+    document.getElementById('upd').textContent = fmtTime(live.ts);
+    // 传感器状态
+    const sp = live.sensors||{};
+    document.getElementById('sensors').textContent =
+      `IMU:${sp.imu_present?'✓':'sim'}  ENV:${sp.env_present?'✓':'sim'}`;
+    document.getElementById('meta').textContent =
+      `设备 ${live.device_id||''} · ${live.device_name||''}`;
+  }catch(e){ console.warn(e); }
+}
+function setVal(id,v){ document.getElementById(id).textContent = (v==null?'--':v); }
+function setBar(id,v){
+  // 映射到 0~100%（±2g -> 0~100）
+  const pct = Math.max(0, Math.min(100, (v+2)/4*100));
+  document.getElementById(id).style.width = pct+'%';
+  document.getElementById(id+'v').textContent = (v==null?'0.00':v);
+}
+initMap();
+poll();
+setInterval(poll, 3000);
+</script>
+</body>
+</html>

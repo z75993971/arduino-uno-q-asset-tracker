@@ -1,0 +1,46 @@
+# ════════════════════════════════════════════════════════════════════════
+# wifi_bt_proxy —— Custom Brick companion 容器定义（标准 Docker Compose）
+#
+# 官方文档：https://docs.arduino.cc/software/app-lab/bricks/custom-bricks
+# 规范要点（来自官方原文）：
+#   - brick_compose.yaml 是标准 Docker Compose 文件，orchestrator 会自动
+#     拉起这些容器，与主应用在同一虚拟 Compose 网络运行。
+#   - 主应用容器用「服务名」作为 hostname 经 HTTP 访问 companion（官方示例
+#     http://sound_devices:5000）。本 Brick 的服务名即 wifi_bt_proxy。
+#   - 官方「Giving the container access to system resources」示例用
+#     devices: 挂载物理设备；本 Brick 用 volumes: 挂载宿主 D-Bus socket——
+#     这是基于标准 Docker Compose 能力的扩展（官方文档仅逐字示范了 devices:，
+#     volumes: 挂载宿主机路径在 compose 标准中支持，已在 README 中诚实标注）。
+#
+# 关键设计：companion 容器**不需要安装 nmcli/bluetoothctl**。
+#   宿主机的 NetworkManager 与 BlueZ 通过 D-Bus 通信，本容器挂上宿主
+#   /run/dbus 后，用纯 Python 的 jeepney 即可直接调用宿主的无线服务，
+#   再经 HTTP 暴露给主应用容器。轻量且无需 apt 装包。
+# ════════════════════════════════════════════════════════════════════════
+services:
+  wifi_bt_proxy:
+    # v4.1.1 修复：改用本地 build，复用板子上已缓存的 python:3.13-slim 基础层，
+    # 不再从 Docker Hub 拉取（板子连不上 registry-1.docker.io 会超时导致预置失败）。
+    build:
+      context: .
+      dockerfile: Dockerfile
+    # 以 root 运行，确保能连接宿主 system bus socket（通常 root:messagebus 0660）
+    user: "0:0"
+    restart: unless-stopped
+    volumes:
+      # 宿主 D-Bus system bus —— 核心：让容器内 jeepney 调宿主 NetworkManager/BlueZ
+      - /run/dbus:/run/dbus
+      # udev —— 蓝牙等设备枚举需要
+      - /run/udev:/run/udev
+      # 本 Brick 目录下的代理脚本挂进容器运行（可覆盖镜像内副本，便于不重建改代码）
+      - ./proxy_server.py:/app/proxy_server.py
+      # NVM 持久化目录：历史轨迹写到这里，App Lab 重新导入项目也不丢
+      - /home/arduino/wifi-scanner-nvm:/nvm
+    environment:
+      # companion 内历史落盘路径（与上面 volumes 挂载点一致）
+      - NVM_DIR=/nvm
+      - PROXY_PORT=9876
+    command: python /app/proxy_server.py
+    ports:
+      # 在 Compose 网络内以服务名 wifi_bt_proxy:9876 暴露给主应用容器
+      - "9876"

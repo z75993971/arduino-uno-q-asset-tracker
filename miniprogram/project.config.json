@@ -1,0 +1,12 @@
+{
+  "description": "资产追踪小程序",
+  "packOptions": { "ignore": [] },
+  "setting": {
+    "urlCheck": false,
+    "es6": true,
+    "postcss": true
+  },
+  "compileType": "miniprogram",
+  "appid": "touch-your-appid",
+  "projectname": "asset-tracker-miniprogram"
+}

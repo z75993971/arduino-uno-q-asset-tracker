@@ -1,0 +1,335 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>定位功能对比 · 资产追踪平台</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+      integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+        integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<style>
+  :root{
+    --bg:#f5f7fa; --panel:#ffffff; --ink:#1f2a37; --muted:#6b7280;
+    --line:#e5e7eb; --brand:#2563eb; --wifi:#2563eb; --cell:#f59e0b; --gnss:#10b981;
+    --ok:#16a34a; --bad:#dc2626; --shadow:0 1px 3px rgba(16,24,40,.08);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+       background:var(--bg);color:var(--ink);font-size:14px;line-height:1.5}
+  header{background:var(--panel);border-bottom:1px solid var(--line);padding:14px 22px;display:flex;
+         align-items:center;gap:18px;flex-wrap:wrap}
+  header h1{font-size:18px;margin:0;font-weight:700}
+  header .sub{color:var(--muted);font-size:12px}
+  .spacer{flex:1}
+  .login{display:flex;gap:8px;align-items:center}
+  .login input{padding:7px 10px;border:1px solid var(--line);border-radius:8px;font-size:13px}
+  .btn{padding:7px 14px;border:1px solid var(--brand);background:var(--brand);color:#fff;border-radius:8px;
+       cursor:pointer;font-size:13px}
+  .btn.ghost{background:#fff;color:var(--brand)}
+  .btn:active{transform:translateY(1px)}
+  main{max-width:1280px;margin:0 auto;padding:18px 22px 40px}
+  .bar{display:flex;gap:14px;align-items:flex-end;flex-wrap:wrap;margin:14px 0 18px}
+  .field{display:flex;flex-direction:column;gap:5px}
+  .field label{font-size:12px;color:var(--muted)}
+  select,input[type=number]{padding:8px 10px;border:1px solid var(--line);border-radius:8px;font-size:13px;background:#fff}
+  .cards{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+  @media(max-width:880px){.cards{grid-template-columns:1fr}}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;box-shadow:var(--shadow)}
+  .card h3{margin:0 0 12px;font-size:15px;display:flex;align-items:center;gap:8px}
+  .dot{width:10px;height:10px;border-radius:50%}
+  .dot.wifi{background:var(--wifi)} .dot.cell{background:var(--cell)} .dot.gnss{background:var(--gnss)}
+  .metrics{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px}
+  .metric{background:var(--bg);border-radius:10px;padding:10px 12px}
+  .metric .k{font-size:12px;color:var(--muted)}
+  .metric .v{font-size:18px;font-weight:700;margin-top:2px}
+  .metric .v small{font-size:12px;font-weight:500;color:var(--muted)}
+  .rate-ok{color:var(--ok)} .rate-bad{color:var(--bad)}
+  .map-wrap{background:var(--panel);border:1px solid var(--line);border-radius:14px;margin-top:18px;
+            box-shadow:var(--shadow);overflow:hidden}
+  .map-head{padding:12px 16px;border-bottom:1px solid var(--line);font-weight:600;display:flex;gap:14px;align-items:center}
+  .legend{display:flex;gap:14px;font-size:12px;color:var(--muted);font-weight:400}
+  .legend span{display:inline-flex;align-items:center;gap:5px}
+  #map{height:460px;width:100%}
+  table{width:100%;border-collapse:collapse;background:var(--panel);border:1px solid var(--line);
+        border-radius:14px;overflow:hidden;margin-top:18px;box-shadow:var(--shadow);font-size:13px}
+  th,td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+  th{background:var(--bg);color:var(--muted);font-weight:600;position:sticky;top:0}
+  tr:last-child td{border-bottom:none}
+  .pill{display:inline-block;padding:1px 8px;border-radius:999px;font-size:11px;font-weight:600}
+  .pill.ok{background:#dcfce7;color:#166534} .pill.bad{background:#fee2e2;color:#991b1b}
+  .muted{color:var(--muted)} .mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px}
+  .hint{padding:24px;text-align:center;color:var(--muted)}
+  .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#111827;color:#fff;
+         padding:10px 16px;border-radius:10px;font-size:13px;opacity:0;transition:.25s;pointer-events:none}
+  .toast.show{opacity:.95}
+  a{color:var(--brand)}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>定位功能对比</h1>
+    <div class="sub">EG800Z · WiFi / 基站 / GNSS 三方定位性能对照</div>
+  </div>
+  <div class="spacer"></div>
+  <div class="login" id="loginArea"></div>
+</header>
+
+<main>
+  <div id="gate" class="hint">请先在右上角登录平台账号，以读取定位对比数据。</div>
+
+  <div id="app" style="display:none">
+    <div class="bar">
+      <div class="field">
+        <label>设备</label>
+        <select id="deviceSel"></select>
+      </div>
+      <div class="field">
+        <label>时间范围（小时）</label>
+        <select id="rangeSel">
+          <option value="1">近 1 小时</option>
+          <option value="6">近 6 小时</option>
+          <option value="24" selected>近 24 小时</option>
+          <option value="72">近 3 天</option>
+          <option value="168">近 7 天</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>&nbsp;</label>
+        <button class="btn ghost" id="refreshBtn">刷新</button>
+      </div>
+      <div class="field">
+        <label>&nbsp;</label>
+        <label style="display:flex;gap:6px;align-items:center;font-size:13px;color:var(--ink)">
+          <input type="checkbox" id="autoChk" checked> 自动刷新(30s)
+        </label>
+      </div>
+    </div>
+
+    <div class="cards" id="cards">
+      <div class="card"><h3><span class="dot wifi"></span>WiFi 定位</h3><div class="metrics" id="m-wifi"></div></div>
+      <div class="card"><h3><span class="dot cell"></span>基站定位</h3><div class="metrics" id="m-cell"></div></div>
+      <div class="card"><h3><span class="dot gnss"></span>GNSS 定位</h3><div class="metrics" id="m-gnss"></div></div>
+    </div>
+
+    <div class="map-wrap">
+      <div class="map-head">
+        定位点分布（高德底图 · GCJ-02）
+        <div class="legend">
+          <span><i class="dot wifi"></i>WiFi</span>
+          <span><i class="dot cell"></i>基站</span>
+          <span><i class="dot gnss"></i>GNSS</span>
+        </div>
+      </div>
+      <div id="map"></div>
+    </div>
+
+    <table id="tbl">
+      <thead><tr>
+        <th>时间</th><th>基站 (CELL ID)</th><th>WiFi AP</th>
+        <th>WiFi 定位</th><th>基站定位</th><th>GNSS</th>
+      </tr></thead>
+      <tbody><tr><td colspan="6" class="muted" style="text-align:center;padding:18px">暂无数据</td></tr></tbody>
+    </table>
+  </div>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const API = location.pathname.startsWith('/asset') ? '/asset/api' : '/api';
+const TOKEN_KEY = 'asset_token';
+const METHOD_META = {
+  wifi: {color:'#2563eb', label:'WiFi'},
+  cell: {color:'#f59e0b', label:'基站'},
+  gnss: {color:'#10b981', label:'GNSS'},
+};
+let MAP = null, AUTO = null;
+let MEM_TOKEN = '';
+
+function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');
+  clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('show'),2200);}
+function fmtTime(ts){if(!ts)return '-';const d=new Date(ts);return d.toLocaleString('zh-CN',{hour12:false});}
+function fmtNum(v,d=2){return v==null?'—':Number(v).toFixed(d);}
+function getToken(){
+  try{const v=localStorage.getItem(TOKEN_KEY);if(v)return v;}catch(e){}
+  return MEM_TOKEN||'';
+}
+function setToken(t){
+  MEM_TOKEN=t||'';
+  try{t?localStorage.setItem(TOKEN_KEY,t):localStorage.removeItem(TOKEN_KEY);}catch(e){}
+}
+
+async function api(path,opts={}){
+  const headers={'Content-Type':'application/json',...((opts.headers)||{})};
+  if(getToken()) headers['Authorization']='Bearer '+getToken();
+  const r=await fetch(API+path,{...opts,headers});
+  if(r.status===401){logout();throw new Error('登录已失效，请重新登录');}
+  if(!r.ok) throw new Error('请求失败 '+r.status);
+  return r.json();
+}
+
+function renderLogin(){
+  const area=document.getElementById('loginArea');
+  const tok=getToken();
+  if(tok){
+    area.innerHTML='<span class="muted" id="who"></span><button class="btn ghost" id="logoutBtn">退出</button>';
+    document.getElementById('logoutBtn').onclick=logout;
+    api('/auth/me').then(u=>{document.getElementById('who').textContent=u.username;showApp();
+        loadDevices().catch(e=>toast('设备加载失败：'+e.message));})
+      .catch(()=>{logout();});
+  }else{
+    area.innerHTML='<input id="u" placeholder="用户名" value="admin"><input id="p" type="password" placeholder="密码" value="">'+
+      '<button class="btn" id="loginBtn">登录</button>';
+    document.getElementById('loginBtn').onclick=doLogin;
+  }
+}
+async function doLogin(){
+  const u=document.getElementById('u').value, p=document.getElementById('p').value;
+  try{
+    const d=await fetch(API+'/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({username:u,password:p})}).then(r=>r.json());
+    if(!d.api_token) throw new Error('登录失败');
+    setToken(d.api_token); toast('登录成功'); renderLogin();
+  }catch(e){toast('登录失败：'+e.message);}
+}
+function logout(){setToken('');document.getElementById('app').style.display='none';
+  document.getElementById('gate').style.display='block';renderLogin();}
+
+function showApp(){document.getElementById('gate').style.display='none';document.getElementById('app').style.display='block';
+  try{ if(!MAP) initMap(); }catch(e){ console.error('地图初始化失败：',e); toast('地图组件加载失败（不影响数据展示）'); }}
+
+async function loadDevices(){
+  const devs=await api('/devices');
+  const sel=document.getElementById('deviceSel');
+  const param=new URLSearchParams(location.search).get('device');
+  sel.innerHTML=devs.map(d=>`<option value="${d.id}">${d.name} (${d.id})</option>`).join('');
+  if(param && devs.some(d=>d.id===param)) sel.value=param;
+  else {
+    const demo=devs.find(d=>d.id==='UNOQ-DEMO-001');
+    sel.value = demo ? demo.id : (devs.length?devs[0].id:'');
+  }
+  sel.onchange=reload; reload();
+}
+
+function initMap(){
+  MAP=L.map('map',{zoomControl:true}).setView([31.2304,121.4737],12);
+  L.tileLayer('https://wprd0{s}.is.autonavi.com/appmaptile?lang=zh_cn&size=1&scale=1&style=8&x={x}&y={y}&z={z}',
+    {subdomains:'1234',maxZoom:18,attribution:'© 高德地图'}).addTo(MAP);
+}
+
+function metricBox(k,v){return `<div class="metric"><div class="k">${k}</div><div class="v">${v}</div></div>`;}
+
+function renderStats(stats){
+  const map={};
+  (stats.methods||[]).forEach(m=>map[m.method]=m);
+  for(const key of ['wifi','cell','gnss']){
+    const el=document.getElementById('m-'+key);
+    const s=map[key];
+    if(!s){
+      el.innerHTML=metricBox('样本数','0')+metricBox('状态','待接入');
+      continue;
+    }
+    const rate=s.success_rate==null?'—':(s.success_rate*100).toFixed(1)+'%';
+    const rateCls=s.success_rate==null?'':(s.success_rate>=0.8?'rate-ok':'rate-bad');
+    const ttf=s.avg_ttf_ms==null?'—':`${s.avg_ttf_ms}<small> ms</small>`;
+    const ttfRange=s.min_ttf_ms==null?'—':`${s.min_ttf_ms}~${s.max_ttf_ms} ms`;
+    const acc=s.avg_accuracy==null?'—':`${s.avg_accuracy}<small> m</small>`;
+    const accRange=s.min_accuracy==null?'—':`${s.min_accuracy}~${s.max_accuracy} m`;
+    el.innerHTML=
+      metricBox('样本数',s.samples)+
+      metricBox('成功率',`<span class="${rateCls}">${rate}</span>`)+
+      metricBox('平均启动速度(TTF)',ttf)+
+      metricBox('TTF 区间',ttfRange)+
+      metricBox('平均置信度(精度)',acc)+
+      metricBox('精度区间',accRange);
+  }
+}
+
+function renderMap(samples){
+  if(!MAP) return;
+  MAP.eachLayer(l=>{if(l instanceof L.CircleMarker||l instanceof L.Circle) MAP.removeLayer(l);});
+  const pts=[];
+  (samples||[]).forEach(s=>{
+    (s.methods||[]).forEach(m=>{
+      if(m.lat==null||m.lon==null||!m.ok) return;
+      const meta=METHOD_META[m.method]||{color:'#888',label:m.method};
+      const marker=L.circleMarker([m.lat,m.lon],{radius:6,color:meta.color,fillColor:meta.color,
+        fillOpacity:.9,weight:2}).addTo(MAP);
+      if(m.accuracy) L.circle([m.lat,m.lon],{radius:Number(m.accuracy),color:meta.color,
+        weight:1,fillColor:meta.color,fillOpacity:.08}).addTo(MAP);
+      marker.bindPopup(`<b>${meta.label} 定位</b><br>坐标：${m.lat.toFixed(6)}, ${m.lon.toFixed(6)}`+
+        `<br>精度：${m.accuracy??'—'} m<br>TTF：${m.ttf_ms??'—'} ms<br>时间：${fmtTime(s.ts)}`);
+      pts.push([m.lat,m.lon]);
+    });
+  });
+  if(pts.length){MAP.fitBounds(pts,{padding:[40,40],maxZoom:16});}
+}
+
+function methodCell(m){
+  if(!m) return '<span class="muted">—</span>';
+  if(!m.ok) return '<span class="pill bad">失败</span>';
+  const acc=m.accuracy==null?'—':m.accuracy+'m';
+  const ttf=m.ttf_ms==null?'—':m.ttf_ms+'ms';
+  return `<span class="mono">${m.lat?.toFixed(5)}, ${m.lon?.toFixed(5)}</span><br>`+
+         `<span class="muted">精度 ${acc} · TTF ${ttf}</span>`;
+}
+function cellText(cell){
+  if(!cell) return '<span class="muted">无</span>';
+  const s=cell.serving||cell;
+  const mcc=cell.mcc??s.mcc;
+  const mnc=cell.mnc??s.mnc;
+  const tac=cell.tac_hex!=null?parseInt(cell.tac_hex,16):(cell.tac??s.tac);
+  const cid=cell.cell_id_hex!=null?parseInt(cell.cell_id_hex,16):(cell.cell_id??s.cell_id);
+  if(mcc==null&&tac==null) return '<span class="muted">无</span>';
+  return `MCC ${mcc??'-'}/MNC ${mnc??'-'}<br><span class="mono">TAC ${tac??'-'} · CI ${cid??'-'}</span>`+
+         (cell.neighbours?`<br><span class="muted">邻区 ${cell.neighbours.length} 个</span>`:'');
+}
+function gnssCell(g){
+  if(!g) return '<span class="muted">待接入</span>';
+  const sats=g.sats??g.satellites;
+  if(!sats) return '<span class="muted">待接入</span>';
+  return `卫星 ${sats} 颗`+(g.signal!=null?`<br><span class="muted">信号 ${g.signal}</span>`:'');
+}
+
+function renderTable(samples){
+  const tb=document.querySelector('#tbl tbody');
+  if(!samples||!samples.length){tb.innerHTML='<tr><td colspan="6" class="muted" style="text-align:center;padding:18px">暂无数据</td></tr>';return;}
+  tb.innerHTML=samples.map(s=>{
+    const m={}; (s.methods||[]).forEach(x=>m[x.method]=x);
+    return `<tr>
+      <td>${fmtTime(s.ts)}</td>
+      <td>${cellText(s.cell)}</td>
+      <td>${(s.wifi_aps||[]).length} 个</td>
+      <td>${methodCell(m.wifi)}</td>
+      <td>${methodCell(m.cell)}</td>
+      <td>${methodCell(m.gnss)||gnssCell(s.gnss)}</td>
+    </tr>`;
+  }).join('');
+}
+
+async function reload(){
+  const dev=document.getElementById('deviceSel').value;
+  const hours=document.getElementById('rangeSel').value;
+  if(!dev) return;
+  try{
+    const [stats,samples]=await Promise.all([
+      api(`/positioning/stats?device_id=${encodeURIComponent(dev)}&hours=${hours}`),
+      api(`/positioning/samples?device_id=${encodeURIComponent(dev)}&hours=${hours}&limit=200`),
+    ]);
+    renderStats(stats); renderMap(samples); renderTable(samples);
+  }catch(e){toast(e.message);}
+}
+
+document.getElementById('refreshBtn').onclick=reload;
+document.getElementById('rangeSel').onchange=reload;
+document.getElementById('autoChk').onchange=()=>{
+  clearInterval(AUTO);
+  if(document.getElementById('autoChk').checked) AUTO=setInterval(reload,30000);
+};
+
+renderLogin();
+</script>
+</body>
+</html>

@@ -1,0 +1,10 @@
+<view class="page">
+  <view class="card form">
+    <view class="label">交接类型</view><input value="{{handover_type}}" data-field="handover_type" bindinput="input" />
+    <view class="label">移交方</view><input value="{{from_party}}" data-field="from_party" bindinput="input" placeholder="必填" />
+    <view class="label">接收方</view><input value="{{to_party}}" data-field="to_party" bindinput="input" placeholder="必填" />
+    <view class="label">签收人</view><input value="{{signed_by}}" data-field="signed_by" bindinput="input" />
+    <view class="label">备注</view><textarea value="{{notes}}" data-field="notes" bindinput="input" maxlength="500" />
+    <button bindtap="submit" loading="{{submitting}}" disabled="{{submitting}}">提交交接</button>
+  </view>
+</view>

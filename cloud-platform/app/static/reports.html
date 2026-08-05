@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>运营报表中心 · 资产追踪平台</title>
+<style>
+  :root{
+    --bg:#f4f6fb; --card:#fff; --ink:#1f2733; --sub:#6b7686; --line:#e6eaf2;
+    --accent:#2f6df6; --ok:#18794e; --gray:#8a94a6; --x:#e5484d; --warn:#b4540a;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--ink);padding:24px;line-height:1.5}
+  h1{font-size:20px;font-weight:700}
+  h2{font-size:15px;font-weight:700;margin-bottom:12px}
+  .sub{color:var(--sub);font-size:13px;margin:4px 0 16px}
+  .bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+  .btn{border:0;border-radius:9px;padding:8px 16px;font-size:13px;font-weight:600;cursor:pointer;color:#fff;background:var(--accent)}
+  .btn:hover{opacity:.9}
+  .btn.ghost{background:#eef2fa;color:var(--ink)}
+  .btn:disabled{opacity:.45;cursor:not-allowed}
+  input,select{ border:1px solid var(--line);border-radius:9px;padding:8px 12px;font-size:13px;background:#fff;color:var(--ink);width:100%}
+  label{display:block;font-size:12px;color:var(--sub);font-weight:600;margin:10px 0 4px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;box-shadow:0 1px 3px rgba(16,24,40,.04)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px;margin-bottom:16px}
+  .stat{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 18px}
+  .stat .n{font-size:26px;font-weight:700}
+  .stat .l{font-size:12px;color:var(--sub);margin-top:2px}
+  .cols{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  @media(max-width:900px){ .cols{grid-template-columns:1fr} }
+  .pill{font-size:11px;padding:2px 9px;border-radius:99px;font-weight:600}
+  .pill.ok{background:rgba(24,121,78,.12);color:var(--ok)}
+  .pill.warn{background:rgba(180,84,10,.14);color:var(--warn)}
+  .pill.x{background:rgba(229,72,77,.14);color:var(--x)}
+  .pill.info{background:rgba(47,109,246,.12);color:var(--accent)}
+  .bar-row{display:flex;align-items:center;gap:10px;margin:8px 0;font-size:13px}
+  .bar-row .k{width:96px;color:var(--sub);flex-shrink:0}
+  .bar-row .track{flex:1;height:14px;background:var(--bg);border-radius:99px;overflow:hidden}
+  .bar-row .fill{height:100%;background:var(--accent);border-radius:99px}
+  .bar-row .v{width:42px;text-align:right;font-weight:600}
+  .due{display:flex;justify-content:space-between;align-items:center;gap:8px;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px;background:#fcfdff}
+  .due .t{font-weight:600;font-size:13px}
+  .due .meta{font-size:12px;color:var(--sub);margin-top:2px}
+  .top{display:flex;justify-content:space-between;font-size:13px;padding:7px 0;border-bottom:1px dashed var(--line)}
+  .top:last-child{border-bottom:0}
+  .export-item{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;margin-bottom:12px;padding-bottom:12px;border-bottom:1px dashed var(--line)}
+  .export-item:last-child{border-bottom:0;margin-bottom:0}
+  .export-item .f{display:flex;flex-direction:column;gap:4px}
+  .export-item .f.w1{width:140px}
+  .export-item .f.w2{width:90px}
+  .export-item .lbl{width:90px;font-weight:600;font-size:13px;align-self:center}
+  .msg{font-size:13px;margin:8px 0}
+  .msg.err{color:var(--x)}
+  .msg.ok{color:var(--ok)}
+  .login{max-width:360px;margin:60px auto}
+  a{color:var(--accent);text-decoration:none}
+  .muted{color:var(--sub);font-size:12px}
+  .empty{color:var(--sub);font-size:13px;padding:10px 0}
+</style>
+</head>
+<body>
+
+<div id="app" style="display:none">
+  <div class="bar">
+    <div>
+      <h1>运营报表中心</h1>
+      <div class="sub">资产追踪平台 · 多租户隔离 · 状态：<span id="who">—</span> · <a href="/assets">资产台账</a> · <a href="/dashboard">设备仪表盘</a></div>
+    </div>
+    <div style="margin-left:auto;display:flex;gap:8px;align-items:center">
+      <label style="margin:0">统计周期</label>
+      <select id="daysSel" style="width:auto">
+        <option value="7">近 7 天</option>
+        <option value="30">近 30 天</option>
+        <option value="90">近 90 天</option>
+      </select>
+      <button class="btn ghost" id="btnRefresh">刷新</button>
+      <button class="btn ghost" id="btnLogout">退出</button>
+    </div>
+  </div>
+
+  <!-- 统计卡片 -->
+  <div class="grid" id="cards"></div>
+
+  <div class="cols">
+    <div class="card">
+      <h2>报警类型分布</h2>
+      <div id="alertType"></div>
+      <h2 style="margin-top:18px">报警严重度分布</h2>
+      <div id="alertSev"></div>
+    </div>
+    <div class="card">
+      <h2>维保即将到期提醒</h2>
+      <div id="dueSoon"></div>
+    </div>
+  </div>
+
+  <div class="grid" style="margin-top:16px">
+    <div class="card" style="grid-column:1 / -1">
+      <h2>活跃设备 Top（按上报点数）</h2>
+      <div id="topDevices"></div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:16px">
+    <h2>数据导出（CSV · 含 BOM，可直接用 Excel 打开）</h2>
+    <div id="exportMsg" class="msg" style="display:none"></div>
+
+    <div class="export-item">
+      <span class="lbl">轨迹导出</span>
+      <div class="f w1"><label>设备 ID</label><input id="ex_dev" placeholder="如 UNOQ-11A015B9"></div>
+      <div class="f w2"><label>天数</label><input id="ex_track_days" type="number" min="1" max="90" value="7"></div>
+      <button class="btn" id="btnExTrack">导出轨迹 CSV</button>
+    </div>
+
+    <div class="export-item">
+      <span class="lbl">报警导出</span>
+      <div class="f w2"><label>天数</label><input id="ex_alert_days" type="number" min="1" max="365" value="30"></div>
+      <button class="btn" id="btnExAlerts">导出报警 CSV</button>
+    </div>
+
+    <div class="export-item">
+      <span class="lbl">台账导出</span>
+      <span class="muted">导出本租户全部资产台账（含动态状态）</span>
+      <button class="btn" id="btnExAssets" style="margin-left:auto">导出资产台账 CSV</button>
+    </div>
+  </div>
+</div>
+
+<!-- 登录 -->
+<div id="login" class="login card">
+  <h1>登录</h1>
+  <div class="sub">使用租户账号登录以查看运营报表</div>
+  <label>用户名</label><input id="lu" placeholder="admin">
+  <label>密码</label><input id="lp" type="password" placeholder="密码">
+  <label style="margin-top:8px">或直接填管理员令牌</label><input id="lt" type="password" placeholder="管理员令牌（如 admin）">
+  <div class="msg err" id="lerr" style="display:none"></div>
+  <button class="btn" id="btnLogin" style="margin-top:14px;width:100%">登录</button>
+  <div class="muted" style="margin-top:10px">默认演示账号 admin / 初始密码（见部署文档 ADMIN_INITIAL_PASSWORD）；或直接在上方填管理员令牌登录。令牌仅保存在本浏览器会话。</div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const API = location.pathname.startsWith('/asset') ? '/asset' : '';
+let TOKEN = sessionStorage.getItem('asset_token') || '';
+
+const ALERT_TYPES = {temp_high:'温度过高',temp_low:'温度过低',humidity:'湿度异常',shock:'剧烈震动',tilt:'倾斜异常',geofence:'围栏越界',low_battery:'低电量',offline:'离线',speeding:'超速',power_off:'断电'};
+const SEV_MAP = {info:['info','提示'], warning:['warn','警告'], critical:['x','严重']};
+
+function authHeaders(extra={}){ return Object.assign({'Content-Type':'application/json'}, TOKEN ? {Authorization:'Bearer '+TOKEN} : {}, extra); }
+function fmtTs(ts){ if(!ts) return '—'; return new Date(ts).toLocaleString('zh-CN',{hour12:false}); }
+function escapeHtml(s){ return String(s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+async function api(path, opts={}){
+  const r = await fetch(API+path, Object.assign({headers:authHeaders()}, opts));
+  if(r.status === 401){ logout(); throw new Error('登录已失效，请重新登录'); }
+  const data = await r.json().catch(()=>({detail:r.statusText}));
+  if(!r.ok) throw new Error(data.detail || ('HTTP '+r.status));
+  return data;
+}
+
+// ---- 登录 / 退出 ----
+function showLogin(){ $('login').style.display='block'; $('app').style.display='none'; }
+function showApp(){ $('login').style.display='none'; $('app').style.display='block'; }
+function logout(){ TOKEN=''; sessionStorage.removeItem('asset_token'); showLogin(); }
+async function doLogin(){
+  $('lerr').style.display='none';
+  const username=$('lu').value.trim(), password=$('lp').value, token=$('lt').value.trim();
+  // 令牌直登：优先使用显式令牌（与仪表盘一致，便于本地/演示环境快速进入）
+  if(token){
+    TOKEN = token; sessionStorage.setItem('asset_token', TOKEN);
+    try{
+      const me = await api('/api/auth/me');
+      $('who').textContent = (me&&me.username)||'令牌用户';
+      showApp(); loadReport(); return;
+    }catch(e){ $('lerr').style.display='block'; $('lerr').textContent='令牌无效：'+e.message; TOKEN=''; sessionStorage.removeItem('asset_token'); return; }
+  }
+  if(!username||!password){ $('lerr').style.display='block'; $('lerr').textContent='请输入用户名和密码，或直接填管理员令牌'; return; }
+  try{
+    const r = await fetch(API+'/api/auth/login', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username,password})});
+    const d = await r.json();
+    if(!r.ok) throw new Error(d.detail||'登录失败');
+    TOKEN = d.api_token; sessionStorage.setItem('asset_token', TOKEN);
+    $('who').textContent = (d.user&&d.user.username)||username;
+    showApp(); loadReport();
+  }catch(e){ $('lerr').style.display='block'; $('lerr').textContent=e.message; }
+}
+$('btnLogin').onclick = doLogin;
+$('lp').addEventListener('keydown', e=>{ if(e.key==='Enter') doLogin(); });
+$('btnLogout').onclick = logout;
+$('btnRefresh').onclick = loadReport;
+$('daysSel').onchange = loadReport;
+
+// ---- 报表加载 ----
+async function loadReport(){
+  const days = $('daysSel').value;
+  try{
+    const d = await api('/api/reports/summary?days='+days);
+    renderCards(d);
+    renderAlertType(d.alerts.by_type||{});
+    renderAlertSev(d.alerts.by_severity||{});
+    renderDueSoon(d.maintenance_due_soon||[]);
+    renderTop(d.top_devices||[]);
+  }catch(e){ if(e.message.includes('登录')) return; alert('报表加载失败：'+e.message); }
+}
+
+function renderCards(d){
+  const dev=d.devices||{}, ast=d.assets||{}, al=d.alerts||{}, tel=d.telemetry||{};
+  const rate = (dev.online_rate!=null)? (dev.online_rate*100).toFixed(1)+'%' : '—';
+  $('cards').innerHTML = `
+    <div class="stat"><div class="n" style="color:var(--accent)">${dev.total??'—'}</div><div class="l">设备总数 · 在线率 ${rate}</div></div>
+    <div class="stat"><div class="n" style="color:var(--ok)">${ast.total??'—'}</div><div class="l">资产总数 · 告警 ${ast.alarm??0}</div></div>
+    <div class="stat"><div class="n" style="color:var(--x)">${al.window_total??0}</div><div class="l">窗口报警 · 未确认 ${al.unacknowledged??0}</div></div>
+    <div class="stat"><div class="n">${tel.window_points??0}</div><div class="l">窗口轨迹点数</div></div>`;
+}
+
+function _bars(el, obj, labelFn){
+  const entries = Object.entries(obj).sort((a,b)=>b[1]-a[1]);
+  if(!entries.length){ el.innerHTML='<div class="empty">该周期内暂无数据</div>'; return; }
+  const max = Math.max(...entries.map(e=>e[1]));
+  el.innerHTML = entries.map(([k,v])=>{
+    const pct = max? Math.round(v/max*100):0;
+    return `<div class="bar-row"><span class="k">${labelFn(k)}</span>
+      <span class="track"><span class="fill" style="width:${pct}%"></span></span>
+      <span class="v">${v}</span></div>`;
+  }).join('');
+}
+function renderAlertType(obj){ _bars($('alertType'), obj, k=>ALERT_TYPES[k]||k); }
+function renderAlertSev(obj){
+  _bars($('alertSev'), obj, k=>{
+    const m = SEV_MAP[k]||['info',k]; return `<span class="pill ${m[0]}">${m[1]}</span>`;
+  });
+}
+
+function renderDueSoon(list){
+  if(!list.length){ $('dueSoon').innerHTML='<div class="empty">未来 30 天无维保到期，状态良好 ✓</div>'; return; }
+  const now = Date.now();
+  $('dueSoon').innerHTML = list.map(r=>{
+    const due = r.next_due_at?Number(r.next_due_at):null;
+    const left = due? Math.ceil((due-now)/864e5):null;
+    const leftTxt = left==null?'未设到期':(left<0?`已逾期 ${-left} 天`:`还剩 ${left} 天`);
+    return `<div class="due">
+      <div><div class="t">${escapeHtml(r.title)}</div>
+        <div class="meta">资产：${escapeHtml(r.asset_name||r.asset_id)} ｜ 类型：${ALERT_TYPES[r.record_type]||r.record_type} ｜ ${fmtTs(r.next_due_at)}</div></div>
+      <span class="pill ${left!=null&&left<7?'x':(left!=null&&left<=30?'warn':'info')}">${leftTxt}</span>
+    </div>`;
+  }).join('');
+}
+
+function renderTop(list){
+  if(!list.length){ $('topDevices').innerHTML='<div class="empty">该周期内无设备上报</div>'; return; }
+  $('topDevices').innerHTML = list.map(r=>`<div class="top"><span>${escapeHtml(r.device_id)}</span><b>${r.points} 点</b></div>`).join('');
+}
+
+// ---- 导出（fetch + Blob，带 Bearer 令牌）----
+async function exportCsv(url, filename){
+  const r = await fetch(API+url, {headers:authHeaders()});
+  if(r.status===401){ logout(); throw new Error('登录已失效'); }
+  if(!r.ok){ const t=await r.text(); throw new Error('导出失败: '+(t||r.status).slice(0,140)); }
+  const blob = await r.blob();
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = filename;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 1000);
+}
+function showExMsg(txt, isErr){
+  const el=$('exportMsg'); el.style.display='block'; el.className='msg '+(isErr?'err':'ok');
+  el.textContent=txt;
+}
+$('btnExTrack').onclick = async ()=>{
+  const dev=$('ex_dev').value.trim(); const days=$('ex_track_days').value||7;
+  if(!dev){ showExMsg('请填写设备 ID', true); return; }
+  try{ await exportCsv(`/api/export/track?device_id=${encodeURIComponent(dev)}&days=${days}`, `track_${dev}_${days}d.csv`); showExMsg('轨迹导出成功 ✓', false); }
+  catch(e){ showExMsg(e.message, true); }
+};
+$('btnExAlerts').onclick = async ()=>{
+  const days=$('ex_alert_days').value||30;
+  try{ await exportCsv(`/api/export/alerts?days=${days}`, `alerts_${days}d.csv`); showExMsg('报警导出成功 ✓', false); }
+  catch(e){ showExMsg(e.message, true); }
+};
+$('btnExAssets').onclick = async ()=>{
+  try{ await exportCsv('/api/export/assets', 'assets.csv'); showExMsg('资产台账导出成功 ✓', false); }
+  catch(e){ showExMsg(e.message, true); }
+};
+
+// 启动
+if(TOKEN){ showApp(); $('who').textContent='已登录'; loadReport(); }
+else showLogin();
+</script>
+</body>
+</html>

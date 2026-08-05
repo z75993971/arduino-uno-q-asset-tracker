@@ -1,0 +1,23 @@
+<view class="page">
+  <view wx:if="{{!user}}" class="card form">
+    <view class="title">平台登录</view>
+    <view class="label">用户名</view><input value="{{username}}" data-field="username" bindinput="input" />
+    <view class="label">密码</view><input password value="{{password}}" data-field="password" bindinput="input" />
+    <button bindtap="login" loading="{{loading}}" disabled="{{loading}}">登录</button>
+  </view>
+  <view wx:if="{{user}}" class="card">
+    <view class="title">{{user.username || user.name}}</view>
+    <view class="row"><text class="label">角色</text><text>{{user.role || '--'}}</text></view>
+    <view class="row"><text class="label">用户 ID</text><text>{{user.id}}</text></view>
+    <view class="row"><text class="label">租户 ID</text><text>{{user.tenant_id || '--'}}</text></view>
+  </view>
+  <view wx:if="{{user}}" class="card">
+    <view class="title">通知列表</view>
+    <view class="notice {{item.read ? 'read' : ''}}" wx:for="{{notifications}}" wx:key="id">
+      <view class="notice-title">{{item.title || item.channel || '系统通知'}}</view>
+      <view class="notice-body">{{item.message || item.content}}</view>
+      <button wx:if="{{!item.read}}" size="mini" data-id="{{item.id}}" bindtap="readNotification">标为已读</button>
+    </view>
+    <view wx:if="{{notifications.length === 0}}" class="empty">暂无通知</view>
+  </view>
+</view>

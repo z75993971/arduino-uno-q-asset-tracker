@@ -1,0 +1,33 @@
+{
+    admin off
+}
+
+tracker.smartcar.space {
+    encode gzip
+    header {
+        Strict-Transport-Security "max-age=31536000; includeSubDomains"
+        X-Content-Type-Options "nosniff"
+        X-Frame-Options "DENY"
+        Referrer-Policy "strict-origin-when-cross-origin"
+        Content-Security-Policy "default-src 'self'; img-src 'self' data: https://*.tile.openstreetmap.org https://*.is.autonavi.com; connect-src 'self' wss:; style-src 'self' 'unsafe-inline' https://unpkg.com; script-src 'self' 'unsafe-inline' https://unpkg.com; font-src 'self' data:; frame-ancestors 'none'"
+        -Server
+    }
+    @assetRoot path /asset /asset/
+	rewrite @assetRoot /asset/static/assets.html
+	handle_path /asset/* {
+        reverse_proxy api:8000
+    }
+    handle /static* {
+        header Cache-Control "public, max-age=86400, immutable"
+        reverse_proxy api:8000
+    }
+    handle {
+        reverse_proxy api:8000
+    }
+}
+
+:7599 {
+    tls /certs/cert.pem /certs/key.pem
+    encode gzip
+    reverse_proxy api:8000
+}

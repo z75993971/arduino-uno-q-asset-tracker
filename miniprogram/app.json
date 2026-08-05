@@ -1,0 +1,20 @@
+{
+  "pages": [
+    "pages/devices/devices",
+    "pages/live/live",
+    "pages/track/track",
+    "pages/alerts/alerts",
+    "pages/shipment/shipment",
+    "pages/handover/handover",
+    "pages/compliance/compliance",
+    "pages/profile/profile"
+  ],
+  "window": {
+    "navigationBarBackgroundColor": "#0f172a",
+    "navigationBarTextStyle": "white",
+    "navigationBarTitleText": "资产追踪",
+    "backgroundColor": "#0f172a"
+  },
+  "style": "v2",
+  "sitemapLocation": "sitemap.json"
+}
