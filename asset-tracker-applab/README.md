@@ -49,17 +49,16 @@ python3 main.py          # 浏览器开 http://127.0.0.1:8080
 ### 上板（App Lab）
 1. 用仓库根目录已打好的 `asset-tracker-applab.zip`（zip 根含 `app.yaml/python/sketch/bricks`，符合导入规范）。
 2. Arduino App Lab → Import App → 导入该 zip。
-3. **默认已对接生产**：`cloud.http_endpoint = https://tracker.smartcar.space/api/ingest`，
-   设备 `UNOQ-DEMO-001` 的令牌 `demo-token-123` 已填好，导入即可上报。
+3. **导入前先在 `python/config.json` 填入你的后端地址与设备令牌**：`cloud.http_endpoint`（如 `https://your-platform.example.com/api/ingest`）、`cloud.api_token`（在平台创建设备后获得的令牌）。仓库内已用 `CHANGE_ME_*` 占位符，**替换后再导入**，否则无法上报。
 4. （可选）填 `amap_api_key`（高德 Web 服务 Key）以启用真实 WiFi 地理定位；
    不填则位置走模拟兜底（`simulate.location: true`）。
-5. 点 Run，浏览器打开 `http://<板名>.local:8080` 看本地仪表盘；生产看板在
-   `https://tracker.smartcar.space/dashboard`。
+5. 点 Run，浏览器打开 `http://<板名>.local:8080` 看本地仪表盘；生产看板示例
+   `https://tracker.smartcar.space/dashboard`（请替换为你的部署域名）。
 
-## 云端接入（config.json → cloud）· 生产已配置
-- `cloud.http_endpoint`：**已设为 `https://tracker.smartcar.space/api/ingest`**（Let's Encrypt 可信证书，板子 Debian CA 已信任）。
-- `cloud.api_token`：**`demo-token-123`**，对应云端种子 demo 设备 `UNOQ-DEMO-001`（Bearer 校验设备身份）。
-- `cloud.mqtt`：默认 `enabled:false`；如需低延迟可填腾讯云 EMQX broker，启用后 MQTT 优先、失败自动回退 HTTP。
+## 云端接入（config.json → cloud）
+- `cloud.http_endpoint`：填入你的后端 ingest 端点（需可信 HTTPS 证书）。
+- `cloud.api_token`：`CHANGE_ME_DEVICE_TOKEN` 占位符，请替换为平台创建设备后下发的真实令牌（Bearer 校验设备身份）。
+- `cloud.mqtt`：默认 `enabled:false`；如需低延迟可填 EMQX broker，启用后 MQTT 优先、失败自动回退 HTTP。
 - 上报负载严格遵循云端 `TelemetryIn` 契约（`device_id/ts/location/env/imu/motion/power/sensors`）；
   ⚠️ 后端 `extra="forbid"`，任何多余字段（如曾误加的 `power.source`）都会 **422 拒绝**，改负载务必对齐 `cloud-platform/app/schemas.py`。
 - 断网时遥测写入 `data/outbox.json`（原子写、最多 5000 条），恢复后每轮补传 20 条，云端按 `event_id` 幂等去重。

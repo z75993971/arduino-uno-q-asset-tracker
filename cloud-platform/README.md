@@ -28,7 +28,7 @@ cd cloud-platform/app
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r ../requirements.txt
 export ADMIN_TOKEN=change-me-admin
-export SEED_DEMO=1                # 自动建一个演示设备（token=demo-token-123）
+export SEED_DEMO=1                # 自动建演示设备（默认令牌 demo-token-123，仅本地/演示用）
 uvicorn main:app --host 0.0.0.0 --port 8000
 # 打开 http://localhost:8000 查看调试看板（浏览器免小程序即可看实时轨迹/温湿度/告警）
 ```

@@ -123,7 +123,7 @@ cd cloud-platform/app
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r ../requirements.txt
 export ADMIN_TOKEN=change-me-admin
-export SEED_DEMO=1                 # auto-creates demo device UNOQ-DEMO-001 (token demo-token-123)
+export SEED_DEMO=1                 # auto-creates demo device UNOQ-DEMO-001 (default token demo-token-123, dev/demo only)
 uvicorn main:app --host 0.0.0.0 --port 8000
 
 # 2) Start the device simulator (another terminal)
@@ -167,7 +167,7 @@ docker compose --env-file .env up -d
 ### 7.2 Edge (Arduino UNO Q · App Lab)
 
 1. Import `asset-tracker-applab/` (or re-zip: `cd asset-tracker-applab && zip -r ../asset-tracker-applab.zip .`) into App Lab.
-2. Ships pre-configured for prod: `cloud.http_endpoint = https://tracker.smartcar.space/api/ingest`, device `UNOQ-DEMO-001` token `demo-token-123` filled in — reports on import.
+2. Before importing, fill in your own backend address and device token in `asset-tracker-applab/python/config.json`: `cloud.http_endpoint` (e.g. `https://your-platform.example.com/api/ingest`) and `cloud.api_token` (the token obtained after creating a device on your platform). The repo ships `CHANGE_ME_*` placeholders — **replace them before importing**, otherwise reporting will fail.
 3. Optionally set `amap_api_key` (Amap Web-service key) for real WiFi geolocation; without it, location falls back to simulation.
 4. **Hardware reality**: UNO Q has no onboard IMU / temp-humidity / pressure sensor — attach Qwiic modules (LSM6DSOX, BME280, …) to the Qwiic port. With no sensor detected it auto-enters simulation mode; **plug in and it auto-switches to real data, no code change**.
 
@@ -220,7 +220,7 @@ Full contract in `cloud-platform/app/schemas.py` (strict schema, `extra="forbid"
 This repository **contains no production secrets**:
 
 - Excluded: `.asset-tracker-admin-token`, all `*.env`, `*.pem/*.key`, all `*.db/*.sqlite`, `.venv`, `__pycache__`.
-- Mini-program `adminToken` is a placeholder; edge `config.json` holds only the demo device token `demo-token-123` and the prod ingest endpoint (not a secret).
+- Mini-program `adminToken` / `deviceToken` and edge `config.json`'s `api_token` all ship as `CHANGE_ME_*` placeholders; `tracker.smartcar.space` appears only as a sample "live demo deployment" domain, with no credentials for it in the repo.
 - Deployment secrets (ADMIN_TOKEN, DB password, Caddy certs) live in the **server-side `.env` / mounted volumes**, never in the repo.
 
 Production checklist:

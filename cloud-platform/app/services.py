@@ -72,7 +72,7 @@ def seed_demo(db):
     db.flush()
     device = db.query(models.Device).filter(models.Device.id == "UNOQ-DEMO-001").first()
     if not device:
-        device = models.Device(id="UNOQ-DEMO-001", name="演示资产-001", type="parcel", token="demo-token-123", tenant_id=tenant.id, config=json.dumps({"thresholds": {"temp_min": 2, "temp_max": 8, "humidity_max": 85}}, ensure_ascii=False))
+        device = models.Device(id="UNOQ-DEMO-001", name="演示资产-001", type="parcel", token=os.getenv("DEMO_DEVICE_TOKEN", "demo-token-123"), tenant_id=tenant.id, config=json.dumps({"thresholds": {"temp_min": 2, "temp_max": 8, "humidity_max": 85}}, ensure_ascii=False))
         db.add(device)
     elif not device.tenant_id:
         device.tenant_id = tenant.id

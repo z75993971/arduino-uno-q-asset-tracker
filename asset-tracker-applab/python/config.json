@@ -53,7 +53,7 @@
       "password": "",
       "topic_prefix": "assets"
     },
-    "http_endpoint": "https://tracker.smartcar.space/api/ingest",
-    "api_token": "demo-token-123"
+    "http_endpoint": "https://your-platform.example.com/api/ingest",
+    "api_token": "CHANGE_ME_DEVICE_TOKEN"
   }
 }

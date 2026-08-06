@@ -122,7 +122,7 @@ cd cloud-platform/app
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r ../requirements.txt
 export ADMIN_TOKEN=change-me-admin
-export SEED_DEMO=1                 # 自动建演示设备 UNOQ-DEMO-001（令牌 demo-token-123）
+export SEED_DEMO=1                 # 自动建演示设备 UNOQ-DEMO-001（默认令牌 demo-token-123，仅用于本地/演示）
 uvicorn main:app --host 0.0.0.0 --port 8000
 
 # 2) 启动设备模拟器（另一终端）
@@ -166,7 +166,7 @@ docker compose --env-file .env up -d
 ### 7.2 板端部署（Arduino UNO Q · App Lab）
 
 1. 用仓库根目录的 `asset-tracker-applab/`（或重新 `zip`：`cd asset-tracker-applab && zip -r ../asset-tracker-applab.zip .`）导入 App Lab。
-2. 默认已对接生产：`cloud.http_endpoint = https://tracker.smartcar.space/api/ingest`，设备 `UNOQ-DEMO-001` 令牌 `demo-token-123` 已填好，导入即上报。
+2. 导入前请在 `asset-tracker-applab/python/config.json` 中填入你自己的后端地址与设备令牌：`cloud.http_endpoint`（如 `https://your-platform.example.com/api/ingest`）与 `cloud.api_token`（在平台创建设备后获得的令牌）。仓库内已用 `CHANGE_ME_*` 占位符，**请替换后再导入**，否则无法上报。
 3. 可选填 `amap_api_key`（高德 Web 服务 Key）启用真实 WiFi 地理定位；不填则位置走模拟兜底。
 4. **硬件现实**：UNO Q 板载无 IMU / 温湿度 / 气压计，需外接 Qwiic 模块（LSM6DSOX、BME280 等）插在 Qwiic 口；未检测到传感器时自动进入模拟模式，**插上即自动切换真实数据，无需改代码**。
 
@@ -219,7 +219,7 @@ docker compose --env-file .env up -d
 本仓库**不含任何生产密钥**：
 
 - 已排除：`.asset-tracker-admin-token`、所有 `*.env`、`*.pem/*.key`、所有 `*.db/*.sqlite`、`.venv`、`__pycache__`。
-- 小程序 `adminToken` 已置为占位符；板端 `config.json` 仅含演示设备令牌 `demo-token-123` 与生产上报端点（非密钥）。
+- 小程序 `adminToken` / `deviceToken` 与板端 `config.json` 的 `api_token` 均已置为 `CHANGE_ME_*` 占位符；`tracker.smartcar.space` 仅作为「在线演示部署」示例域名出现，仓库不含其任何凭据。
 - 部署相关密钥（ADMIN_TOKEN、数据库密码、Caddy 证书）均在**服务器侧 `.env` / 挂载卷**，不进版本库。
 
 部署 checklist（生产必做）：

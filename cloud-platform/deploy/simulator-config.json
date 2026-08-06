@@ -54,6 +54,6 @@
       "topic_prefix": "assets"
     },
     "http_endpoint": "http://api:8000/api/ingest",
-    "api_token": "demo-token-123"
+    "api_token": "CHANGE_ME_DEVICE_TOKEN"
   }
 }
